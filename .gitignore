@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+/uv.lock
+
+# Local credentials, queue state and worker logs
+.env
+.env.*
+!.env.example
+.gatehouse/
+/config.toml
+/api_token
+.gatehouse-test-*/
+# a deployment's own names for the project-words lint (tests/test_config.py)
+tests/.project_words

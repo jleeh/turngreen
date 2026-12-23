@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatehouse</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 width=%2264%22 height=%2264%22 role=%22img%22 aria-label=%22Gatehouse%22%3E %3Cdefs%3E %3CclipPath id=%22g%22%3E%3Crect x=%226%22 y=%226%22 width=%2252%22 height=%2252%22/%3E%3C/clipPath%3E %3C/defs%3E %3Crect x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 fill=%22none%22 stroke=%22%23c2922c%22 stroke-width=%224%22/%3E %3Cg clip-path=%22url(%23g)%22 stroke=%22%23c2922c%22 stroke-width=%225%22%3E %3Cpath d=%22M-10 26 L26 -10 M-10 42 L42 -10 M-10 58 L58 -10 M-10 74 L74 -10 M6 74 L74 6 M22 74 L74 22 M38 74 L74 38%22/%3E %3C/g%3E %3C/svg%3E">
+<style>
+/* Gatehouse watch: a quiet operations board. Flat panels and hairlines, square corners, condensed labels, tabular figures.
+   Color is only for state and stays muted: amber = running, green = pass, red = fail, orange = health flag. */
+:root{
+  --bg:#f2f2ef; --panel:#fafaf8; --ink:#232523; --muted:#767a75; --line:#e2e3df; --soft:#ededea; --rule:#d6d8d3;
+  --bar:#fafaf8; --bar-ink:#232523; --bar-muted:#8a8e89;
+  --think:#5c605b; --run:#c2922c; --run-ink:#232523; --ok:#3f8a5e; --bad:#bf4a3e; --flag:#b8691f;
+  --accent:#232523; --add:#e3f0e5; --del:#f6e4e0;
+  --disp: Bahnschrift, "DIN Alternate", "DIN Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", monospace;
+  --text: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111212; --panel:#161717; --ink:#d9d9d3; --muted:#80857f; --line:#232524; --soft:#1c1d1d; --rule:#2c2e2d;
+  --bar:#161717; --bar-ink:#d9d9d3; --bar-muted:#7a7f79;
+  --think:#a2a69f; --run:#caa04a; --run-ink:#111212; --ok:#5fae80; --bad:#d9675a; --flag:#d08a4a;
+  --accent:#d9d9d3; --add:#16281c; --del:#2e1a17; color-scheme: dark; }}
+:root[data-theme="dark"]{
+  --bg:#111212; --panel:#161717; --ink:#d9d9d3; --muted:#80857f; --line:#232524; --soft:#1c1d1d; --rule:#2c2e2d;
+  --bar:#161717; --bar-ink:#d9d9d3; --bar-muted:#7a7f79;
+  --think:#a2a69f; --run:#caa04a; --run-ink:#111212; --ok:#5fae80; --bad:#d9675a; --flag:#d08a4a;
+  --accent:#d9d9d3; --add:#16281c; --del:#2e1a17; color-scheme: dark; }
+*{box-sizing:border-box}
+html{font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--text)}
+button{font:600 11px/1 var(--disp);letter-spacing:.09em;text-transform:uppercase;border-radius:0;cursor:pointer}
+[hidden]{display:none !important}
+
+/* header: the gatehouse bar */
+header{display:flex;align-items:stretch;flex-wrap:wrap;min-height:44px;background:var(--bar);color:var(--bar-ink);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:11px;padding:0 18px 0 0;min-height:44px}
+.brand .gate{width:14px;height:14px;margin-left:16px;background:repeating-linear-gradient(-45deg,var(--run) 0 3px,transparent 3px 6px);border:1px solid var(--run)}
+header h1{margin:0;font:600 14px/1 var(--disp);letter-spacing:.24em;text-transform:uppercase}
+#liveDot{margin-left:2px}
+#engine{align-self:center;font:11.5px var(--mono);color:var(--bar-muted);padding-left:14px;border-left:1px solid var(--rule)}
+.stats{display:flex;margin-left:auto;flex-wrap:wrap}
+.met{display:flex;flex-direction:column;justify-content:center;padding:4px 14px;min-width:70px}
+.met span{font:500 9.5px/1.2 var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--bar-muted)}
+.met b{font:500 15px/1.2 var(--disp);letter-spacing:.02em}
+.met b small{font:500 11px var(--disp);color:var(--bar-muted);margin-left:3px;letter-spacing:.04em}
+.met.alert b,.met.alert span{color:var(--bad)}
+
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;flex:none}
+.dot.live{background:var(--run);animation:beat 2s ease-in-out infinite}
+@keyframes beat{50%{opacity:.35}}
+
+/* --hdr is the header's measured height (45 px, taller when it wraps). A guessed size left the page 1 px too tall */
+main{display:grid;grid-template-columns:296px 1fr;min-height:calc(100vh - var(--hdr,45px))}
+aside{border-right:1px solid var(--rule);background:var(--bg);overflow:auto;max-height:calc(100vh - var(--hdr,45px));position:sticky;top:var(--hdr,45px);scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+aside h2{display:flex;align-items:baseline;gap:8px;margin:0;padding:16px 14px 7px;font:600 10.5px/1 var(--disp);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+aside h2 .count{font-weight:500;letter-spacing:.06em;color:var(--muted)}
+
+/* strips: runs, queue and board share one row layout: a colored state edge, the name, figures under it */
+.run,.board .item,#queue .q{position:relative;padding:7px 12px 7px 15px;border-bottom:1px solid var(--line)}
+.run:before,.board .item:before,#queue .q:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;background:var(--rule)}
+.run{cursor:pointer}
+.run:hover{background:var(--soft)}
+.run.sel{background:var(--soft)}
+.run.st-running:before{background:var(--run)} .run.st-pass:before{background:var(--ok)}
+.run.st-fail:before,.run.st-stopped:before{background:var(--bad)}
+.run .t{display:flex;align-items:center;gap:7px;font:500 12.5px var(--mono);overflow:hidden}
+.run .t span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run .m{font:11px/1.4 var(--mono);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.run .t .el{margin-left:auto;font:11px var(--mono);color:var(--muted);flex:none}
+.run .t .el+.badge{margin-left:8px}
+.run .flag{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0 0}
+.run .badge.s-running{display:none}   /* the amber edge already says running */
+.badge{font:500 9.5px/1 var(--disp);letter-spacing:.14em;text-transform:uppercase;padding:2px 0;margin-left:auto;flex:none;border:0;color:var(--muted)}
+.s-running{color:var(--muted)} .s-pass,.s-merged{color:var(--ok)}
+.s-fail,.s-stopped,.s-rejected{color:var(--bad)} .s-queued{color:var(--muted)} .s-review{color:var(--flag)}
+.board .item .s-merged,.board .item .s-rejected,.board .item .s-review,.board .item span[class^="s-"]{background:none;color:var(--muted);font:11px var(--mono)}
+.board .item{font-size:12.5px}
+.board .item b{font-weight:600}
+.board .item .meta{font:10.5px var(--mono);color:var(--muted);letter-spacing:.02em}
+.board .item[style*="ok"]:before{background:var(--ok)} .board .item[style*="bad"]:before{background:var(--bad)}
+.board .item[style*="warn"]:before{background:var(--flag)} .board .item[style*="accent"]:before{background:var(--run)}
+#queue .q{display:flex;gap:8px;align-items:baseline;font:12px var(--mono);overflow:hidden}
+#queue .q:before{background:var(--muted)}
+#queue .q .qn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#queue .q span.st{margin-left:auto;font:500 9.5px var(--disp);color:var(--muted);letter-spacing:.14em;text-transform:uppercase;flex:none}
+#queue .q.waiting{color:var(--muted)} #queue .q.waiting:before{background:repeating-linear-gradient(var(--line) 0 3px,transparent 3px 6px)}
+aside .kv{padding:8px 14px}
+details.fold{border-bottom:1px solid var(--line)}
+details.fold>summary{padding:8px 14px;font:600 10.5px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);cursor:pointer;list-style:none}
+details.fold>summary:before{content:"+ "} details.fold[open]>summary:before{content:"− "}
+details.fold>summary:hover{color:var(--ink)}
+
+/* flags: orange, marked, never a pill */
+.flag{display:inline-block;font:10.5px/1.35 var(--mono);color:var(--flag);margin:3px 8px 0 0}
+.flag:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+
+/* the board of runs not on the wall */
+#tiles{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 !important;padding:0 !important;background:var(--panel)}
+#tiles:not(:empty){border-bottom:1px solid var(--rule)}
+.tile{position:relative;padding:7px 12px 8px 15px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;font-size:12px;min-width:0}
+.tile:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;background:var(--run)}
+.tile:hover{background:var(--soft)}
+.tile .tn{display:flex;gap:6px;align-items:center;font:500 12px var(--mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile .tm{font:10.5px/1.4 var(--mono);color:var(--muted)}
+.tile .tt{color:var(--think);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tile .tflags{margin-top:0}
+
+/* the wall */
+section#view{padding:12px;min-width:0;display:grid;gap:10px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));align-items:start}
+.pane{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0;
+  height:calc((100vh - var(--hdr,45px) - 24px - var(--tilesh,0px) - 10px * (var(--rows,1) - 1)) / var(--rows,1));min-height:220px}
+.pane .ph{display:block;padding:0;border-bottom:1px solid var(--line)}
+.pane .ph .ph1{display:flex;align-items:center;gap:2px 10px;flex-wrap:nowrap;min-width:0;padding:7px 10px 0}
+.pane .ph b.pn{font:600 12.5px var(--mono);white-space:normal;overflow:visible;overflow-wrap:anywhere;min-width:0}
+.pane .ph b.pn{flex:none;max-width:100%}
+.pane .ph .pflags{display:flex;gap:8px;flex:1 1 0;min-width:0;overflow:hidden}
+.pane .ph .pflags .flag{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.pane .ph .ph2{display:flex;align-items:center;gap:4px 8px;padding:3px 6px 5px 25px;min-width:0;flex-wrap:wrap}
+.pane .ph .ph2 .badge{margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.actbar{display:flex;gap:0;margin-left:auto;flex:none}
+.actbar button,.actform button,.follow button{padding:4px 8px;border:1px solid transparent;background:transparent;color:var(--muted);font-weight:500}
+.actbar button:hover,.actform button:hover,.follow button:hover{border-color:var(--rule);color:var(--ink)}
+.actbar button[data-act=cancel]:hover{color:var(--bad);border-color:var(--bad)}
+.actform{margin:0;padding:10px;border-bottom:1px solid var(--line);background:var(--soft);display:flex;flex-direction:column;gap:7px}
+.actform textarea{width:100%;min-height:62px;font:12.5px/1.45 var(--mono);padding:8px;border:1px solid var(--rule);border-radius:0;background:var(--panel);color:var(--ink);resize:vertical;outline:none}
+.actform textarea:focus{border-color:var(--muted)}
+.actform .row{display:flex;gap:0;padding-left:1px}
+.actform button[data-act=send]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.act-msg{font:500 10.5px var(--disp);letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-bottom:1px solid var(--line)}
+.act-msg:empty{display:none}
+.act-msg.ok{color:var(--ok)} .act-msg.err{color:var(--bad);text-transform:none;letter-spacing:0;font:12px var(--mono)}
+/* a thin, quiet scrollbar on the log so a long past run can be dragged through */
+.pane .pb{overflow-y:auto;overflow-x:hidden;padding:4px 10px 20px;flex:1 1 auto;min-height:0;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.pane .pb:hover{scrollbar-color:var(--muted) transparent}
+.empty{color:var(--muted);padding:48px 0;text-align:center;font:600 12px var(--disp);letter-spacing:.16em;text-transform:uppercase;grid-column:1/-1}
+
+/* the event stream */
+.head{border:1px solid var(--line);padding:9px 11px;margin:6px 0 12px;background:var(--bg)}
+.kv{font:11.5px/1.5 var(--mono);color:var(--muted);word-break:break-all}
+.kv b{color:var(--ink);font-weight:500}
+details summary{cursor:pointer;color:var(--ink);font:600 10.5px var(--disp);letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+details summary:hover{text-decoration:underline}
+pre{font:11.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;margin:6px 0 0;background:var(--bg);padding:7px 9px;border-left:2px solid var(--line);max-height:420px;overflow:auto}
+.pane pre{overflow:hidden;max-height:none}
+.pane .tb pre{max-height:200px;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.pane details[open] .tb pre,.pane details[open] pre{max-height:none;-webkit-mask-image:none;mask-image:none}
+.turn{display:flex;align-items:center;gap:10px;color:var(--muted);font:500 10px var(--disp);letter-spacing:.18em;text-transform:uppercase;margin:20px 0 8px}
+.turn:after{content:"";flex:1;border-top:1px solid var(--line)}
+.earlier{display:flex;align-items:center;gap:10px;font:10.5px var(--mono);color:var(--muted);padding:6px 0;border-bottom:1px dashed var(--line)}
+.earlier button{padding:3px 7px;border:1px solid var(--rule);background:transparent;color:var(--muted)}
+.earlier button:hover{color:var(--ink)}
+.think{color:var(--think);white-space:pre-wrap;font-size:12.5px;line-height:1.55;padding:1px 0;margin:4px 0}
+.think.live:after{content:"";display:inline-block;width:6px;height:12px;margin-left:2px;vertical-align:-2px;background:var(--muted);animation:beat 1s steps(2) infinite}
+.say{white-space:pre-wrap;margin:6px 0;font-weight:500}
+.tool{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0;background:transparent}
+.tool .th{display:flex;align-items:baseline;gap:9px;padding:5px 0;font:11.5px var(--mono);color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tool .th .nm{font:500 10px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);flex:none}
+.tool .tb{padding:0 0 8px}
+.del{background:var(--del)} .add{background:var(--add)}
+.res-pass{color:var(--ok);font-weight:600} .res-fail{color:var(--bad);font-weight:600}
+.res-wip{color:var(--muted);font-weight:600}   /* a check that does not pass YET: progress, not a result (red = ended without a pass) */
+.tool .tb>div.res-pass,.tool .tb>div.res-fail,.tool .tb>div.res-wip,.tool .tb>div:not([class]){font:11.5px var(--mono);margin-top:4px}
+.end{margin:20px 0;padding:10px 12px;border:0;border-left:2px solid currentColor;background:var(--bg);font:600 11px var(--disp);letter-spacing:.12em;text-transform:uppercase}
+.end .kv{text-transform:none;letter-spacing:0;font-weight:400;margin-top:4px}
+.end.s-pass{color:var(--ok)} .end.s-fail{color:var(--bad)} .end.s-review{color:var(--flag)}
+pre.diffview{font:11.5px/1.45 var(--mono);max-height:340px;overflow:auto;margin:0;border:0;border-bottom:1px solid var(--rule)}
+pre.diffview .add{background:var(--add)} pre.diffview .del{background:var(--del)}
+
+.follow{position:fixed;right:14px;bottom:12px;display:flex;background:var(--panel);border:1px solid var(--line)}
+.follow button.on{color:var(--ink)}
+.follow button.on:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--run);margin-right:6px;vertical-align:1px}
+@media (max-width:1100px){ section#view{grid-template-columns:1fr} .pane{height:75vh} }
+@media (max-width:760px){
+  main{grid-template-columns:1fr} aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}
+  section#view{padding:12px} .follow{position:static;justify-content:flex-end;padding:10px 12px 16px;background:none}
+  .met{padding:4px 10px;min-width:0} .brand{padding-right:10px} #engine{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="gate" aria-hidden="true"></span><h1>Gatehouse</h1><span class="dot" id="liveDot"></span></div>
+  <span id="engine">worker</span>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <aside>
+    <h2>Runs <span class="count" id="runsCount"></span></h2><div id="runs"></div>
+    <h2>Queue <span class="count" id="queueCount"></span></h2><div id="queue"><div class="kv">empty</div></div>
+    <h2>Lead's board</h2><div class="board" id="board"><div class="kv">empty</div></div>
+  </aside>
+  <div style="min-width:0"><div id="tiles"></div>
+<section id="view"><div class="empty">Waiting for a worker to start a task. Every running task appears here by itself.</div></section></div>
+</main>
+<div class="follow">
+  <button id="bFollow" class="on" title="Show every running task side by side">Watch all live</button>
+  <button id="bScroll" class="on" title="Keep scrolled to the bottom">Auto-scroll</button>
+  <button id="bTheme">Theme</button>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+// escapes for text AND attribute values (names and board fields land in data-n="..." / title="...")
+const esc = s => String(s ?? "").replace(/[&<>"'`]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+// The key for writes comes from the link that `gatehouse watch` prints (#key=...). A fragment never reaches a server. The page
+// keeps the key in its own storage (per origin, so other local sites cannot read it) and removes it from the address bar.
+const TOKEN = (() => {
+  const m = location.hash.match(/(?:^#|&)key=([A-Za-z0-9_-]{32,})/);
+  if (m) {
+    try { localStorage.setItem("gatehouse-key", m[1]); } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.search);
+    return m[1];
+  }
+  try { return localStorage.getItem("gatehouse-key") || ""; } catch (e) { return ""; }
+})();
+let wall = true, autoscroll = true, pinned = null, panes = new Map(), lastSet = "";
+const TAIL = 150000;    // a pane first loads only the last ~150 KB of its run (12 panes open at once)
+const KEEP_DONE = 90;   // seconds a finished run stays on the wall
+try { autoscroll = localStorage.getItem("gatehouse-scroll") !== "0";
+      const th = localStorage.getItem("gatehouse-theme"); if (th) document.documentElement.dataset.theme = th; } catch(e) {}
+const setBtn = () => { $("#bFollow").classList.toggle("on", wall); $("#bScroll").classList.toggle("on", autoscroll); };
+setBtn();
+$("#bFollow").onclick = () => { wall = true; pinned = null; setBtn(); rerender(); };
+$("#bScroll").onclick = () => { autoscroll = !autoscroll; if (autoscroll) panes.forEach(p => { p.stick = true; p.bottom(); }); try{localStorage.setItem("gatehouse-scroll", autoscroll?"1":"0")}catch(e){}; setBtn(); };
+$("#bTheme").onclick = () => { const r = document.documentElement; const cur = r.dataset.theme ||
+  (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); r.dataset.theme = cur === "dark" ? "light" : "dark";
+  try{localStorage.setItem("gatehouse-theme", r.dataset.theme)}catch(e){} };
+const ago = t => { const s = Math.max(0, Date.now()/1000 - t); return s < 60 ? `${s|0}s` : s < 3600 ? `${(s/60)|0}m` : `${(s/3600).toFixed(1)}h`; };
+const met = (label, value, unit) => `<div class="met"><span>${esc(label)}</span><b>${esc(value)}${unit ? `<small>${esc(unit)}</small>` : ""}</b></div>`;
+// the latest check of a RUNNING run is progress ("not passing yet"). Only an ended run gets a pass or fail result
+const checkTxt = t => !t.last_check ? "" : t.status === "running"
+  ? ` · <span class="${t.last_check === "pass" ? "res-pass" : "res-wip"}">${t.last_check === "pass" ? "check passing" : t.last_check === "skip" ? "check skipped" : "not passing yet"}</span>`
+  : ` · check <span class="res-${t.last_check === "pass" ? "pass" : "fail"}">${esc(t.last_check)}</span>`;
+const dur = s => s < 60 ? `${s|0}s` : `${(s/60).toFixed(1)} min`;
+
+class Pane {
+  constructor(name){ this.name = name; this.off = -TAIL; this.gen = 0; this.think = this.say = null;
+    this.el = document.createElement("div"); this.el.className = "pane";
+    this.el.dataset.n = name;
+    this.el.innerHTML = `<div class="ph"><div class="ph1"><span class="dot"></span><b class="pn">${esc(name)}</b><span class="pflags"></span></div>
+      <div class="ph2"><span class="badge"></span><span class="actbar"><button data-act="hint">Hint</button> <button data-act="cancel">Cancel</button> <button data-act="retry">Retry</button> <button data-act="diff">Diff</button></span></div></div>
+      <div class="actform" hidden><textarea></textarea><div class="row"><button data-act="send">Send</button><button data-act="close">Close</button></div></div>
+      <div class="act-msg"></div>
+      <div class="pb"></div>`;
+    this.body = this.el.querySelector(".pb"); this.stick = true; this.auto = false;
+    this._wire();
+    this.body.addEventListener("scroll", () => { if (this.auto) { this.auto = false; return; }
+      const b = this.body; this.stick = b.scrollTop + b.clientHeight >= b.scrollHeight - 60; }); }
+  _wire(){
+    const el = this.el, self = this;
+    el.addEventListener("click", ev => { if (ev.target.closest(".actbar, .actform, .act-msg, pre.diffview")) ev.stopPropagation(); });
+    el.querySelector('button[data-act="hint"]').addEventListener("click", () => self.openForm("hint"));
+    el.querySelector('button[data-act="retry"]').addEventListener("click", () => self.openForm("retry"));
+    el.querySelector('button[data-act="cancel"]').addEventListener("click", () => self.cancelClick());
+    el.querySelector('button[data-act="diff"]').addEventListener("click", () => self.toggleDiff());
+    el.querySelector('.actform button[data-act="send"]').addEventListener("click", () => self.send());
+    el.querySelector(".actform textarea").addEventListener("keydown", ev => {
+      if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); self.send(); } });
+    el.querySelector('.actform button[data-act="close"]').addEventListener("click", () => { self.el.querySelector(".actform").hidden = true; });
+  }
+  openForm(kind){
+    this._kind = kind;
+    const f = this.el.querySelector(".actform"); f.hidden = false;
+    f.querySelector("textarea").placeholder = kind === "hint"
+      ? "Note for the model: it sees this on its next turn. Ctrl+Enter sends"
+      : "What should the next attempt do differently? Ctrl+Enter sends";
+    this.el.querySelector(".act-msg").textContent = ""; this.el.querySelector(".act-msg").className = "act-msg";
+    f.querySelector("textarea").focus();
+  }
+  async send(){
+    const f = this.el.querySelector(".actform"), ta = f.querySelector("textarea"), msg = this.el.querySelector(".act-msg");
+    const kind = this._kind;
+    const body = kind === "hint" ? {text: ta.value} : {feedback: ta.value};
+    msg.className = "act-msg"; msg.textContent = "sending…";
+    try {
+      const r = await fetch("v1/jobs/" + encodeURIComponent(this.name) + "/" + kind,
+        {method: "POST", headers: {"Content-Type": "application/json", "X-Gatehouse-Token": TOKEN}, body: JSON.stringify(body)});
+      let d = null; try { d = await r.json(); } catch(e) {}
+      if (r.ok) {
+        f.hidden = true;
+        msg.className = "act-msg ok";
+        msg.textContent = kind === "hint" ? "Hint sent" : "Retry queued as " + (d && d.name ? d.name : "new job");
+      } else {
+        msg.className = "act-msg err";
+        msg.textContent = (d && d.error) || ("HTTP " + r.status);
+      }
+    } catch(e) {
+      msg.className = "act-msg err"; msg.textContent = String(e);
+    }
+  }
+  cancelClick(){
+    const btn = this.el.querySelector('button[data-act="cancel"]');
+    if (this._confirming) {
+      this._confirming = false; clearTimeout(this._ct);
+      btn.textContent = "Cancel";
+      this.doCancel();
+      return;
+    }
+    this._confirming = true; btn.textContent = "Confirm cancel";
+    this._ct = setTimeout(() => { this._confirming = false; btn.textContent = "Cancel"; }, 5000);
+  }
+  async doCancel(){
+    const msg = this.el.querySelector(".act-msg");
+    msg.className = "act-msg"; msg.textContent = "cancelling…";
+    try {
+      const r = await fetch("v1/jobs/" + encodeURIComponent(this.name) + "/cancel",
+        {method: "POST", headers: {"Content-Type": "application/json", "X-Gatehouse-Token": TOKEN}, body: "{}"});
+      let d = null; try { d = await r.json(); } catch(e) {}
+      if (r.ok) { msg.className = "act-msg ok"; msg.textContent = "Cancelled"; }
+      else { msg.className = "act-msg err"; msg.textContent = (d && d.error) || ("HTTP " + r.status); }
+    } catch(e) { msg.className = "act-msg err"; msg.textContent = String(e); }
+  }
+  async toggleDiff(){
+    const old = this.el.querySelector("pre.diffview");
+    if (old) { old.remove(); return; }
+    const msg = this.el.querySelector(".act-msg"); msg.textContent = ""; msg.className = "act-msg";
+    try {
+      const r = await fetch("v1/jobs/" + encodeURIComponent(this.name) + "/diff");
+      let d = null; try { d = await r.json(); } catch(e) {}
+      if (!r.ok) { msg.className = "act-msg err"; msg.textContent = (d && d.error) || ("HTTP " + r.status); return; }
+      const diff = (d && d.diff) || "";
+      const pre = document.createElement("pre"); pre.className = "diffview";
+      pre.innerHTML = diff.split("\n").map(l => {
+        const c = l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : "";
+        return c ? `<span class="${c}">${esc(l)}</span>` : esc(l);
+      }).join("\n");
+      this.body.parentNode.insertBefore(pre, this.body);
+    } catch(e) { msg.className = "act-msg err"; msg.textContent = String(e); }
+  }
+  bottom(){ if (autoscroll && this.stick) { this.auto = true; this.body.scrollTop = this.body.scrollHeight; } }
+  head(t){ const st = t ? t.status : "";
+    this.el.querySelector(".dot").className = "dot" + (st === "running" ? " live" : "");
+    const b = this.el.querySelector(".badge"); b.className = "badge s-" + st;
+    b.textContent = t ? `${st} · turn ${esc(t.turns)} · ${esc(t.edits)} edits` : "";
+    const fl = (t && t.flags || []).map(f => `<span class="flag" title="${esc(f)}">${esc(f)}</span>`).join("");
+    const pf = this.el.querySelector(".pflags"); if (pf.innerHTML !== fl) pf.innerHTML = fl;
+    const running = st === "running";
+    this.el.querySelector('button[data-act="hint"]').hidden = !running;
+    this.el.querySelector('button[data-act="cancel"]').hidden = !running;
+    this.el.querySelector('button[data-act="retry"]').hidden = running;
+    this.el.querySelector('button[data-act="diff"]').hidden = running; }
+  add(html){ const d = document.createElement("div"); d.innerHTML = html; const el = d.firstElementChild; this.body.appendChild(el); return el; }
+  close(){ if (this.think) this.think.classList.remove("live"); this.think = this.say = null; }
+  render(e){ switch (e.type) {
+    case "start":
+      this.add(`<div class="head"><div class="kv">repo <b>${esc(e.repo)}</b></div><div class="kv">owned <b>${esc(e.owned)}</b></div>
+        <div class="kv">check <b>${esc(e.check)}</b></div>${(e.guards||[]).length?`<div class="kv">do-not-break <b>${esc(e.guards.join(" | "))}</b></div>`:""}
+        <div class="kv">effort ${esc(e.effort)} · caps ${esc(e.max_turns)} turns / ${esc(e.max_min)} min · started ${new Date(e.t*1000).toLocaleTimeString()}</div>
+        <details><summary>brief from the lead</summary><pre>${esc(e.brief)}</pre></details></div>`); break;
+    case "baseline":
+      this.add(`<div class="tool"><div class="th"><span class="nm">check before any change</span><span class="res-wip">${e.ok?"already passes":"fails, as required"}</span></div>
+        <div class="tb"><details><summary>output</summary><pre>${esc(e.out)}</pre></details></div></div>`); break;
+    case "compact": this.close(); this.add(`<div class="tool" style="border-color:var(--warn)"><div class="th"><span class="nm">compaction</span><span>${esc(e.dropped)} older messages replaced by the model's own summary</span></div><div class="tb"><details><summary>summary it wrote</summary><pre>${esc(e.summary)}</pre></details></div></div>`); break;
+    case "hint": this.close(); this.add(`<div class="tool" style="border-color:var(--accent)"><div class="th"><span class="nm">note from the lead</span></div><div class="tb"><pre>${esc(e.text)}</pre></div></div>`); break;
+    case "stall": this.close(); this.add(`<div class="end s-review">⚠ ${esc(e.text)}</div>`); break;
+    case "status": this.close(); this.add(`<div class="kv" style="margin:6px 0">⋯ ${esc(e.text)} <span style="opacity:.6">${new Date(e.t*1000).toLocaleTimeString()}</span></div>`); break;
+    case "wait": this.close(); this.add(`<div class="kv" style="color:var(--warn);margin:6px 0">${esc(e.why)}</div>`); break;
+    case "turn": this.close(); this.add(`<div class="turn">turn ${esc(e.n)} · ${esc(e.elapsed_min)} min</div>`); break;
+    case "delta":
+      if (e.kind === "reasoning") { if (!this.think) { this.think = this.add(`<div class="think live"></div>`); this.say = null; } this.think.textContent += e.text; }
+      else { if (this.think) this.think.classList.remove("live"); if (!this.say) this.say = this.add(`<div class="say"></div>`); this.say.textContent += e.text; }
+      break;
+    case "usage": this.close();
+      this.add(`<div class="kv" style="margin:2px 0 0 12px">${esc(e.completion)} tokens in ${esc(e.secs)}s${e.secs?` · ${(e.completion/e.secs).toFixed(0)} tok/s`:""}</div>`); break;
+    case "tool": this.close(); this.add(toolCard(e)); break;
+    case "end": {
+      this.close();
+      const baseline = e.status === "already_passes", passed = e.status === "pass";
+      const title = baseline ? "Check already passes at baseline" : passed ? "Check passes: handed to the lead for review" : "Ended without a pass: back to the lead";
+      this.add(`<div class="end s-${passed || baseline ? "pass" : "fail"}">${title}
+        <div class="kv">${esc(e.turns)} turns${e.minutes != null ? " · "+esc(e.minutes)+" min" : ""} · ${esc(e.completion_tokens)} tokens${e.diffstat?.length?" · "+esc(e.diffstat.join(" ")):""}${e.branch?" · branch "+esc(e.branch):""}</div>
+        ${e.commit_error ? `<div class="kv">Commit failed · ${esc(e.commit_error)}</div>` : ""}
+        ${e.cleanup ? `<div class="kv">Worktree · ${esc(e.cleanup)}</div>` : ""}
+        ${e.artifacts ? `<div class="kv">Artifacts · ${esc(e.artifacts)}</div>` : ""}</div>`); break;
+    }
+  }}
+  async poll(){
+    if (this.busy) return;                      // one request at a time per pane: overlapping polls would show events twice
+    this.busy = true; const gen = this.gen; let d;
+    try { d = await (await fetch(`api/events?name=${encodeURIComponent(this.name)}&from=${this.off}`)).json(); } catch(e) { d = null; }
+    this.busy = false;
+    if (!d || !d.events || gen !== this.gen) { if (this.pending) { this.pending = false; this.poll(); } return; }
+    if (this.off < 0 && d.from > 0) {           // started from the tail: say so, and offer the whole history
+      const el = this.add(`<div class="earlier">earlier turns not loaded <button data-act="earlier">Load all</button></div>`);
+      el.querySelector("button").onclick = ev => { ev.stopPropagation(); this.gen++; this.body.innerHTML = ""; this.off = 0;
+        this.think = this.say = null; this.stick = false; this.poll(); };
+    }
+    d.events.forEach(e => this.render(e)); this.off = d.next;
+    if (d.events.length) this.bottom();
+    if (d.more || this.pending) { this.pending = false; this.poll(); } }   // more history, or pushes that came in meanwhile
+  feed(m){   // a pushed batch: use it only if it continues this pane's byte offset, else catch up over HTTP
+    if (this.off < 0 || this.busy) { this.pending = true; return; }
+    if (m.next <= this.off) return;
+    if (m.from !== this.off) { this.poll(); return; }
+    m.events.forEach(e => this.render(e)); this.off = m.next;
+    if (m.events.length) this.bottom(); }
+  reload(){ this.gen++; this.body.innerHTML = ""; this.off = -TAIL; this.think = this.say = null; this.busy = false; this.poll(); }
+}
+
+function toolCard(e){
+  const a = e.args || {}, r = String(e.result ?? ""); let body = "", extra = "";
+  // a failing check during the run is progress (muted). Red is only for real errors (rejected or reverted edits, tool errors)
+  const resCls = /^(PASS|Verified|ok)/.test(r) ? "res-pass" : /^(FAIL|Not done)/.test(r) ? "res-wip"
+               : /^(ERROR|REJECTED|REVERTED)/.test(r) ? "res-fail" : "";
+  switch (e.name) {
+    case "read_file": extra = `${esc(a.path)}${a.start_line?` :${esc(a.start_line)}-${esc(a.end_line||"")}`:""}`;
+      body = `<details><summary>show ${r.split("\n").length} lines</summary><pre>${esc(r)}</pre></details>`; break;
+    case "search": extra = `/${esc(a.pattern)}/ in ${esc(a.path||".")}`; body = `<details><summary>results</summary><pre>${esc(r)}</pre></details>`; break;
+    case "list_dir": extra = esc(a.path||"."); body = `<details><summary>listing</summary><pre>${esc(r)}</pre></details>`; break;
+    case "replace_in_file": extra = esc(a.path);
+      body = `<pre class="del">${esc(a.old)}</pre><pre class="add">${esc(a.new)}</pre><div class="${resCls}">${esc(r)}</div>`; break;
+    case "write_file": extra = esc(a.path);
+      body = `<details><summary>new content</summary><pre class="add">${esc(a.content)}</pre></details><div class="${resCls}">${esc(r)}</div>`; break;
+    case "run_py": case "run_js": body = `<pre>${esc(a.code)}</pre><pre class="${resCls}">${esc(r)}</pre>`; break;
+    case "run_check": case "finish":
+      extra = e.name === "finish" ? esc(a.summary||"").slice(0,300) : "";
+      body = `<div class="${resCls}">${esc(r.split("\n")[0])}</div><details><summary>check output</summary><pre>${esc(r)}</pre></details>`; break;
+    default: body = `<pre>${esc(JSON.stringify(a,null,1))}</pre><pre>${esc(r)}</pre>`;
+  }
+  return `<div class="tool"><div class="th"><span class="nm">${esc(e.name)}</span><span>${extra}</span></div><div class="tb">${body}</div></div>`;
+}
+
+let lastShow = null;
+// the wall's pane height depends on the tile strip above it: use its real height, not a value from the last fetch
+new ResizeObserver(() => document.documentElement.style.setProperty("--tilesh", ($("#tiles").offsetHeight || 0) + "px")).observe($("#tiles"));
+new ResizeObserver(() => document.documentElement.style.setProperty("--hdr", $("header").getBoundingClientRect().height + "px")).observe($("header"));
+addEventListener("resize", () => { if (lastShow) show(...lastShow); });   // re-fit the wall now, not at the next (slow) fetch
+function show(names, byName){
+  lastShow = [names, byName];
+  const key = names.join("|") + "@" + Math.floor(($("#view").clientWidth || innerWidth) / 380);
+  if (key !== lastSet) {
+    const view = $("#view"); view.innerHTML = "";
+    for (const n of [...panes.keys()]) if (!names.includes(n)) panes.delete(n);
+    names.forEach(n => { if (!panes.has(n)) { const p = new Pane(n); panes.set(n, p); p.poll(); } view.appendChild(panes.get(n).el); });
+    const fit = Math.max(1, Math.floor((view.clientWidth || innerWidth) / 380));   // panes narrower than ~380 px push the actions out
+    const rows0 = Math.max(1, Math.ceil(names.length / fit));
+    const cols = Math.max(1, Math.ceil(names.length / rows0));                      // balanced: 12 at 4 wide -> 4x3, 5 -> 3+2
+    view.style.setProperty("--cols", cols);
+    view.style.setProperty("--rows", Math.ceil(names.length / cols) || 1);
+    if (!names.length) view.innerHTML = `<div class="empty">Waiting for a worker to start a task. Every running task appears here by itself.</div>`;
+    lastSet = key;
+    requestAnimationFrame(() => panes.forEach(p => p.bottom()));   // re-attached panes lose their scroll position
+  }
+  names.forEach(n => panes.get(n).head(byName[n]));
+}
+
+let lastD = null;
+const rerender = () => lastD ? render(lastD) : tasks();
+async function tasks(){   // one-time fetch (first paint before the stream opens). Updates then arrive over the stream
+  let d; try { d = await (await fetch("api/tasks")).json(); } catch(e) { return; }
+  render(d);
+}
+function render(d){
+  lastD = d;
+  if (d.ui) { if (window.__ui && window.__ui !== d.ui) location.reload(); window.__ui = d.ui; }
+  const g = d.gpu || {}, byName = Object.fromEntries(d.tasks.map(t => [t.name, t]));
+  const running = d.tasks.filter(t => t.status === "running").sort((a,b) => (a.start||0) - (b.start||0));
+  $("#liveDot").classList.toggle("live", running.length > 0);
+  $("#stats").innerHTML = [
+    met("Running", running.length),
+    g.tok_s != null ? met("Decode", (g.tok_s||0).toFixed(0), "tok/s") : "",
+    g.running != null ? met("Streams", g.running, g.queued ? `+${esc(g.queued)} queued` : "") : "",
+    g.util != null ? met("GPU", (g.util|0) + "%") + met("VRAM", (g.mem_used/1024).toFixed(0), `/ ${(g.mem_total/1024).toFixed(0)} GB`) +
+      met("Power", g.power|0, "W") + met("Temp", g.temp|0, "°C") : "",
+    g.quiet ? `<div class="met alert"><span>Quiet flag</span><b>Paused</b></div>` : ""].join("");
+  // the engine adapter reports the model it really serves (an alias like the config's model name can hide a swap)
+  $("#engine").textContent = [g.model || d.model || "worker", g.engine].filter(Boolean).join(" · ");
+  $("#engine").title = g.model && d.model && g.model !== d.model ? `requested as "${d.model}"` : "";
+  // board: finished items (merged or rejected) fold into one closed <details>. Remember if the user opened it
+  const boardItem = b => `<div class="item" style="border-color:var(--${
+      {running:"accent",review:"warn",merged:"ok",rejected:"bad",fail:"bad"}[b.status]||"line"})">
+      <div><b>${esc(b.title||b.name)}</b> <span class="s-${esc(b.status)}">· ${esc(b.status)}</span></div>
+      <div class="meta">${esc(b.project||"")}${b.note?" · "+esc(b.note):""}</div></div>`;
+  const board = d.board || [], DONE = ["merged", "rejected"];
+  const bOpen = $("#board details.board-done")?.open, bDone = board.filter(b => DONE.includes(b.status));
+  const nMerged = bDone.filter(b => b.status === "merged").length;
+  $("#board").innerHTML = board.length ? board.filter(b => !DONE.includes(b.status)).map(boardItem).join("") + (bDone.length ?
+      `<details class="fold board-done"${bOpen?" open":""}><summary>${bDone.length} finished (${nMerged} merged, ${bDone.length - nMerged} rejected)</summary>${
+      bDone.map(boardItem).join("")}</details>` : "") : `<div class="kv">empty</div>`;
+  // runs: running and recently ended runs are listed. Runs that ended over an hour ago fold away
+  const runItem = t => {
+    const st = t.status, el = (t.end || d.now) - (t.start || t.mtime);
+    return `<div class="run st-${esc(st)} ${(pinned ? t.name===pinned : panes.has(t.name))?"sel":""}" data-n="${esc(t.name)}">
+      <div class="t">${st==="running"?'<span class="dot live"></span>':""}<span class="n">${esc(t.name)}</span><span class="el">${dur(el)}</span><span class="badge s-${esc(st)}">${esc(st)}</span></div>
+      <div class="m">turn ${esc(t.turns)} · ${esc(t.edits)} edits${checkTxt(t)} · ${
+        st==="running" ? ago(t.mtime) : (t.end ? "ended " + ago(t.end) : "")}</div>
+      ${(t.flags||[]).map(f => `<span class="flag">${esc(f)}</span>`).join("")}</div>`; };
+  const old = t => t.status !== "running" && d.now - (t.end || t.mtime || d.now) > 3600;
+  const rOpen = $("#runs details.runs-done")?.open, rOld = d.tasks.filter(old);
+  $("#runs").innerHTML = (d.tasks.filter(t => !old(t)).map(runItem).join("") + (rOld.length ?
+      `<details class="fold runs-done"${rOpen?" open":""}><summary>${rOld.length} ended over an hour ago</summary>${rOld.map(runItem).join("")}</details>` : ""))
+      || `<div class="kv">no runs yet</div>`;
+  $("#runsCount").textContent = running.length ? `(${running.length} running)` : "";
+  document.querySelectorAll(".run").forEach(el => el.onclick = () => { pinned = el.dataset.n; wall = false; setBtn(); rerender(); });
+  let names;
+  const now = d.now, thinking = t => t.status === "running" && ["delta", "turn"].includes(t.last_type) && now - (t.last_t || 0) < 12;
+  const doing = t => thinking(t) ? "thinking" : ({tool_start: "running " + (t.last_tool || "a tool"), tool: "ran " + (t.last_tool || "a tool"), usage: "model replied", status: "setting up",
+      wait: "waiting: QUIET", hint: "got a hint", compact: "compacted", stall: "stalled", delta: "thinking", turn: "thinking"})[t.last_type] || "starting";
+  if (!wall && pinned) names = [pinned];
+  else {
+    // every running stream is on the wall, in a stable order (oldest start first) so panes never jump. A run that just ended
+    // stays for KEEP_DONE seconds so you can read its result
+    const recent = d.tasks.filter(t => t.status !== "running" && t.end && now - t.end < KEEP_DONE);
+    names = [...running, ...recent.sort((a, b) => (a.start || 0) - (b.start || 0))].map(t => t.name);
+    if (!names.length && d.tasks.length) names = [d.tasks[0].name];
+  }
+  const others = running.filter(t => !names.includes(t.name));
+  $("#tiles").innerHTML = others.map(t => `<div class="tile" data-n="${esc(t.name)}">
+    <div class="tn">${thinking(t) ? '<span class="dot live"></span>' : ""}${esc(t.name)}</div>
+    <div class="tm">turn ${esc(t.turns)} · ${esc(t.edits)} edits · ${t.last_check ? checkTxt(t).slice(3) : "no check yet"}</div>
+    <div class="tm">${esc(doing(t))} · ${ago(t.last_t || t.mtime)} ago</div>
+    ${t.last_think ? `<div class="tt">${esc(t.last_think)}</div>` : ""}
+    ${(t.flags||[]).length ? `<div class="tflags">${t.flags.map(f => `<span class="flag">${esc(f)}</span>`).join("")}</div>` : ""}</div>`).join("");
+  document.querySelectorAll(".tile").forEach(el => el.onclick = () => { pinned = el.dataset.n; wall = false; setBtn(); rerender(); });
+  show(names, byName);
+}
+function renderQueue(jobs){
+  const q = (jobs || []).filter(j => j.state === "waiting" || j.state === "queued");
+  $("#queueCount").textContent = q.length ? `(${q.length})` : "";
+  $("#queue").innerHTML = q.map(j => `<div class="q ${esc(j.state)}" data-n="${esc(j.name)}" title="${j.state === "waiting" ?
+      "waiting for files it requires" : "ready: starts when a slot frees"}"><span class="qn">${esc(j.name)}</span> <span class="st">${esc(j.state)}</span></div>`).join("")
+      || `<div class="kv">empty</div>`;
+}
+// Server-Sent Events: the server pushes run lists, new log lines and queue changes (no polling loops). EventSource reconnects by
+// itself. After a reconnect, every pane catches up from its own offset over HTTP.
+let lastSeen = Date.now(), reconnecting = false;
+function connect(){
+  const es = new EventSource("api/stream"); window.__es = es;
+  es.onopen = () => { lastSeen = Date.now(); if (reconnecting) panes.forEach(p => p.poll()); reconnecting = false; };
+  es.onerror = () => { reconnecting = true; };
+  es.addEventListener("ping", () => { lastSeen = Date.now(); });
+  es.onmessage = ev => {
+    lastSeen = Date.now();
+    let m; try { m = JSON.parse(ev.data); } catch(e) { return; }
+    if (m.type === "tasks") render(m);
+    else if (m.type === "events") { const p = panes.get(m.name); if (p) p.feed(m); }
+    else if (m.type === "reset") { const p = panes.get(m.name); if (p) p.reload(); }
+    else if (m.type === "queue") renderQueue(m.jobs);
+  };
+}
+setInterval(() => { if (Date.now() - lastSeen > 40000 && window.__es) { window.__es.close(); reconnecting = true; connect(); } }, 10000);
+tasks(); connect();
+</script>
+</body>
+</html>

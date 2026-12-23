@@ -1,0 +1,11 @@
+# Copy to ~/.gatehouse/config.toml and set the endpoint and model it serves.
+url = "http://127.0.0.1:8000/v1"
+model = "your-model-name"
+max_runs = 1
+
+# For an authenticated endpoint, set url above to the provider's HTTPS URL.
+# Put the key in the dispatcher's environment and uncomment the variable name.
+# api_key_env = "MODEL_API_KEY"
+
+# Adjust this threshold for the memory your checks and model need.
+# min_free_gb = 12

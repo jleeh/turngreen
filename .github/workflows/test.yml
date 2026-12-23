@@ -1,0 +1,73 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:   # a new push replaces the run that is still going on the same branch
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, python: "3.11" }
+          - { os: ubuntu-24.04, python: "3.12" }
+          - { os: ubuntu-24.04, python: "3.13" }
+          - { os: macos-15, python: "3.12", skip_browser: "1" }   # headless Chrome exits at launch on macOS runners; the page is the same on every OS and Linux runs those tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Sandbox prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -yq --no-install-recommends bubblewrap || { sudo apt-get update -q && sudo apt-get install -yq bubblewrap; }
+          # Ubuntu 24.04 blocks unprivileged user namespaces by default; bwrap needs them
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / true && echo "bwrap ok"
+      - name: Git identity for test repos
+        run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      - name: Sandbox check (macOS)
+        if: runner.os == 'macOS'
+        run: sandbox-exec -p '(version 1)(allow default)' /usr/bin/true && echo "sandbox-exec ok"
+      - name: Tests
+        env:
+          GATEHOUSE_SKIP_BROWSER: ${{ matrix.skip_browser }}
+        run: python tests/parallel.py -j 4 -v
+      - name: Build and check the installed package outside the checkout
+        run: |
+          python -m pip install -q build
+          python -m build
+          python -I - <<'PY'
+          import pathlib, tarfile, tomllib
+          with tarfile.open(next(pathlib.Path("dist").glob("*.tar.gz"))) as archive:
+              names = {name.partition("/")[2] for name in archive.getnames()}
+              required = {"LICENSE", "SECURITY.md", "CONTRIBUTING.md", "examples/config.toml",
+                          "scripts/demo.py", "tests/parallel.py", "tests/harness/mockllm.py", "docs/CONFIG.md"}
+              assert required <= names, required - names
+              assert not names.intersection({"tests/.project_words", ".env", "api_token", "config.toml"})
+          config = tomllib.loads(pathlib.Path("examples/config.toml").read_text(encoding="utf-8"))
+          assert config["url"] and config["model"]
+          PY
+          python -m pip install -q dist/*.whl
+          cd "$RUNNER_TEMP"
+          gatehouse --version
+          gatehouse jobs --help
+          python -I - <<'PY'
+          from importlib.resources import files
+          from gatehouse import cleanup, mcp
+          assert "<title>Gatehouse</title>" in files("gatehouse.watch").joinpath("index.html").read_text(encoding="utf-8")
+          PY
