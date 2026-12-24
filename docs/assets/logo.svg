@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Turngreen">
-  <rect width="64" height="64" rx="13" fill="#16181a"/>
-  <g transform="translate(6.4 6.4) scale(0.8)"><g fill="none" stroke-width="9.5"><path d="M9.5 9V35.25A15 15 0 0 0 39.5 35.25V23.5" stroke="#ff5a3c"/><path d="M54.5 55V28.75A15 15 0 0 0 24.5 28.75V40.5" stroke="#c9f23c"/></g></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Turngreen"><rect width="64" height="64" rx="12" fill="#17191b"/><g transform="translate(5.12 5.12) scale(0.84)"><g stroke="#f4f4f3" fill="none" stroke-width="8.5"><path d="M10.25 8V37.25A14.5 14.5 0 0 0 39.25 37.25V21.5"/><path d="M53.75 56V26.75A14.5 14.5 0 0 0 24.75 26.75V42.5"/></g></g></svg>

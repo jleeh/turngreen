@@ -1,6 +1,6 @@
 # Brand
 
-In “turn”, the n is the u turned upside down. The u is the failing check and the n is the passing one. The symbol hooks the two together.
+In “turn”, the n is the u turned upside down. The symbol hooks the two together.
 
 | File | Use |
 |---|---|
@@ -14,17 +14,15 @@ The lettering is drawn for this project, so the wordmark needs no font.
 
 | Name | Hex | Use |
 |---|---|---|
-| Ink | `#16181a` | Text and dark backgrounds. |
-| Bone | `#f3f1ea` | Light backgrounds, and text on ink. |
-| Lime | `#c9f23c` | The accent. Use it as a fill under ink, or as text on ink. |
-| Coral | `#ff5a3c` | The u in the logo only. |
+| Ink | `#17191b` | The logo on light backgrounds, text, and dark backgrounds. |
+| White | `#f4f4f3` | The logo on dark backgrounds, text on ink, and light backgrounds. |
 
-The watch page has separate colors for running, pass, fail and flag. Lime does not mean “pass”, and coral does not mean “fail”.
+The brand has no accent color. On the watch page, color only shows state: blue for running, green for pass, crimson for fail and amber for flags.
 
 ## Rules
 
 - Write the name as Turngreen in text and `turngreen` in commands.
 - Tagline: “Hand off a failing check. Get back a branch that passes.”
+- Set the logo in one solid color. Do not color single letters.
 - Do not put the symbol directly before the wordmark. The pair reads as “un turngreen”.
-- Do not join the u and the n in the symbol, or rotate, outline or recolor the logo. One solid color is fine where color is not available.
-- Do not put lime text on a light background.
+- Do not join the u and the n in the symbol, or rotate or outline the logo.
