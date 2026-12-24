@@ -4,32 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turngreen</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%20width=%2264%22%20height=%2264%22%20role=%22img%22%20aria-label=%22Turngreen%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2213%22%20fill=%22%2316181a%22/%3E%3Cg%20transform=%22translate%286.4%206.4%29%20scale%280.8%29%22%3E%3Cg%20fill=%22none%22%20stroke-width=%229.5%22%3E%3Cpath%20d=%22M9.5%209V35.25A15%2015%200%200%200%2039.5%2035.25V23.5%22%20stroke=%22%23ff5a3c%22/%3E%3Cpath%20d=%22M54.5%2055V28.75A15%2015%200%200%200%2024.5%2028.75V40.5%22%20stroke=%22%23c9f23c%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%20width=%2264%22%20height=%2264%22%20role=%22img%22%20aria-label=%22Turngreen%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2212%22%20fill=%22%2317191b%22/%3E%3Cg%20transform=%22translate%285.12%205.12%29%20scale%280.84%29%22%3E%3Cg%20stroke=%22%23f4f4f3%22%20fill=%22none%22%20stroke-width=%228.5%22%3E%3Cpath%20d=%22M10.25%208V37.25A14.5%2014.5%200%200%200%2039.25%2037.25V21.5%22/%3E%3Cpath%20d=%22M53.75%2056V26.75A14.5%2014.5%200%200%200%2024.75%2026.75V42.5%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Turngreen watch. Flat panels, fine rules and tabular figures.
    Blue for running, green for pass, crimson for fail and amber for flags. */
 :root{
-  --bg:#f3f1ea; --panel:#fffefa; --ink:#16181a; --muted:#585c60; --line:#dedcd4; --soft:#e9e7df; --rule:#cccac2;
-  --bar:#fffefa; --bar-ink:#16181a; --bar-muted:#585c60;
-  --think:#42464b; --run:#205ab2; --run-ink:#fffefa; --ok:#006b4a; --bad:#b02145; --flag:#8a5000;
-  --accent:#16181a; --add:#e0efe6; --del:#f5e1e6;
-  --lime:#c9f23c; --on-lime:#16181a; --mark-n:var(--ink); --warn:var(--flag);
+  --bg:#f4f4f3; --panel:#ffffff; --ink:#17191b; --muted:#585c60; --line:#dededd; --soft:#ebebea; --rule:#cacaca;
+  --bar:#ffffff; --bar-ink:#17191b; --bar-muted:#585c60;
+  --think:#42464b; --run:#205ab2; --run-ink:#ffffff; --ok:#006b4a; --bad:#b02145; --flag:#8a5000;
+  --accent:#17191b; --add:#e0efe6; --del:#f5e1e6;
+  --warn:var(--flag);
   --text: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --disp: var(--text);
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "SF Mono", monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#16181a; --panel:#1e2023; --ink:#f3f1ea; --muted:#acb0b5; --line:#323539; --soft:#292c30; --rule:#41454a;
-  --bar:#1e2023; --bar-ink:#f3f1ea; --bar-muted:#acb0b5;
-  --think:#c9ccd0; --run:#82b6ff; --run-ink:#16181a; --ok:#54d6a0; --bad:#ff8096; --flag:#f5b64f;
-  --accent:var(--lime); --add:#19372c; --del:#40232d; --mark-n:var(--lime);
+  --bg:#17191b; --panel:#1e2023; --ink:#f4f4f3; --muted:#acb0b5; --line:#323539; --soft:#292c30; --rule:#41454a;
+  --bar:#1e2023; --bar-ink:#f4f4f3; --bar-muted:#acb0b5;
+  --think:#c9ccd0; --run:#82b6ff; --run-ink:#17191b; --ok:#54d6a0; --bad:#ff8096; --flag:#f5b64f;
+  --accent:var(--ink); --add:#19372c; --del:#40232d;
   color-scheme: dark; }}
 :root[data-theme="dark"]{
-  --bg:#16181a; --panel:#1e2023; --ink:#f3f1ea; --muted:#acb0b5; --line:#323539; --soft:#292c30; --rule:#41454a;
-  --bar:#1e2023; --bar-ink:#f3f1ea; --bar-muted:#acb0b5;
-  --think:#c9ccd0; --run:#82b6ff; --run-ink:#16181a; --ok:#54d6a0; --bad:#ff8096; --flag:#f5b64f;
-  --accent:var(--lime); --add:#19372c; --del:#40232d; --mark-n:var(--lime);
+  --bg:#17191b; --panel:#1e2023; --ink:#f4f4f3; --muted:#acb0b5; --line:#323539; --soft:#292c30; --rule:#41454a;
+  --bar:#1e2023; --bar-ink:#f4f4f3; --bar-muted:#acb0b5;
+  --think:#c9ccd0; --run:#82b6ff; --run-ink:#17191b; --ok:#54d6a0; --bad:#ff8096; --flag:#f5b64f;
+  --accent:var(--ink); --add:#19372c; --del:#40232d;
   color-scheme: dark; }
 *{box-sizing:border-box}
 html{font-variant-numeric:tabular-nums}
@@ -131,7 +131,7 @@ section#view{padding:12px;min-width:0;display:grid;gap:10px;grid-template-column
 .actform textarea{width:100%;min-height:62px;font:12.5px/1.45 var(--mono);padding:8px;border:1px solid var(--rule);border-radius:0;background:var(--panel);color:var(--ink);resize:vertical;outline:none}
 .actform textarea:focus{border-color:var(--muted)}
 .actform .row{display:flex;gap:0;padding-left:1px}
-.actform button[data-act=send]{background:var(--lime);color:var(--on-lime);border-color:var(--lime);font-weight:700}
+.actform button[data-act=send]{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
 .act-msg{font:500 10.5px var(--disp);letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-bottom:1px solid var(--line)}
 .act-msg:empty{display:none}
 .act-msg.ok{color:var(--ok)} .act-msg.err{color:var(--bad);text-transform:none;letter-spacing:0;font:12px var(--mono)}
@@ -173,7 +173,7 @@ pre.diffview{font:11.5px/1.45 var(--mono);max-height:340px;overflow:auto;margin:
 pre.diffview .add{background:var(--add)} pre.diffview .del{background:var(--del)}
 
 .follow{position:fixed;right:14px;bottom:12px;display:flex;background:var(--panel);border:1px solid var(--line)}
-.follow button.on{background:var(--lime);color:var(--on-lime);font-weight:650}
+.follow button.on{background:var(--ink);color:var(--panel);font-weight:650}
 .follow button.on:before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 @media (max-width:1100px){ section#view{grid-template-columns:1fr} .pane{height:75vh} }
 @media (max-width:760px){
@@ -185,7 +185,7 @@ pre.diffview .add{background:var(--add)} pre.diffview .del{background:var(--del)
 <body>
 <header>
   <div class="brand">
-    <h1><svg class="mark" role="img" aria-label="Turngreen" viewBox="-3 -36 831.0 180"><g stroke="currentColor" fill="none" stroke-width="26"><path d="M23.0 -34V65.0A22 22 0 0 0 45.0 87.0H66M-2 13.0H66"/><path d="M149.0 0V58.0A29.0 29.0 0 0 1 91.0 58.0V0" style="stroke:#ff5a3c"/><path d="M192.0 100V42.0A29.0 29.0 0 0 1 221.0 13.0H228.0"/><path d="M256.0 100V42.0A29.0 29.0 0 0 1 314.0 42.0V100" style="stroke:var(--mark-n)"/><path d="M429.0 50.0A37.0 37.0 0 1 0 355.0 50.0A37.0 37.0 0 1 0 429.0 50.0M429.0 0V102A28 28 0 0 1 401.0 130H354.0"/><path d="M472.0 100V42.0A29.0 29.0 0 0 1 501.0 13.0H508.0"/><path d="M530.0 50.0H604.0A37.0 37.0 0 1 0 596.16 72.78"/><path d="M639.0 50.0H713.0A37.0 37.0 0 1 0 705.16 72.78"/><path d="M754.0 100V42.0A29.0 29.0 0 0 1 812.0 42.0V100"/></g></svg></h1><span class="dot" id="liveDot"></span>
+    <h1><svg class="mark" role="img" aria-label="Turngreen" viewBox="0 -40 792 186"><g stroke="currentColor" fill="none" stroke-width="17"><path d="M18.5 -34V69.5A22 22 0 0 0 40.5 91.5H66M-2 8.5H66"/><path d="M147.5 0V61.0A30.5 30.5 0 0 1 86.5 61.0V0"/><path d="M181.5 100V39.0A30.5 30.5 0 0 1 212.0 8.5H219.0"/><path d="M238.0 100V39.0A30.5 30.5 0 0 1 299.0 39.0V100"/><path d="M414.0 50.0A41.5 41.5 0 1 0 331.0 50.0A41.5 41.5 0 1 0 414.0 50.0M414.0 0V102A28 28 0 0 1 386.0 130H334.5"/><path d="M448.0 100V39.0A30.5 30.5 0 0 1 478.5 8.5H485.5"/><path d="M498.5 50.0H581.5A41.5 41.5 0 1 0 572.70 75.55"/><path d="M607.5 50.0H690.5A41.5 41.5 0 1 0 681.70 75.55"/><path d="M722.5 100V39.0A30.5 30.5 0 0 1 783.5 39.0V100"/></g></svg></h1><span class="dot" id="liveDot"></span>
   </div>
   <span id="engine">worker</span>
   <div class="stats" id="stats"></div>

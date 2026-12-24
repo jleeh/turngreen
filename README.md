@@ -13,7 +13,9 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-767a75"></a>
 </p>
 
-**Hand off a failing check. Get back a branch that passes.** Give a local or low-cost model a task, the files it can edit, and a command that fails today. It works in its own Git worktree, and its commands run in a sandbox. Turngreen accepts the job only after it runs the check again itself and the check passes. You review the diff and decide what to merge.
+**Delegate coding work to local models.** Your lead agent, or you, hands over a task. A model on your own hardware does it in a separate Git worktree, with its commands in a sandbox, and you get back a branch to review. Turngreen queues the jobs, runs several at once, and checks each result before it reports a pass. You decide what to merge.
+
+It works with any OpenAI-compatible endpoint that supports tool calls, so a hosted model works too.
 
 Use the CLI, an MCP client, or the HTTP API. The watch page shows each worker’s edits and test results as they happen.
 
