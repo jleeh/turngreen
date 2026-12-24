@@ -91,7 +91,7 @@ def events(name, job, pid, now):
     if job["state"] != "running":
         evs.append({"t": now - 60, "type": "end", "status": job["state"], "turns": n + 20, "minutes": job["minutes"],
                     "completion_tokens": 21400, "diffstat": [" 1 file changed, 24 insertions(+), 3 deletions(-)"],
-                    "branch": f"gatehouse/{name}"})
+                    "branch": f"turngreen/{name}"})
     return evs
 
 
@@ -106,7 +106,7 @@ def main():
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))   # clean up on kill as on Ctrl+C
 
-    home = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-demo-"))
+    home = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-demo-"))
     procs = []
     try:
         for d in ("live", "logs", "queue/launched"):
@@ -128,9 +128,9 @@ def main():
             (home / "queue" / f"{name}.json").write_text(json.dumps(spec))
 
         port = a.port or free_port()
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GATEHOUSE_")}
-        env.update(GATEHOUSE_HOME=str(home), PYTHONPATH=str(ROOT))
-        server = subprocess.Popen([sys.executable, "-m", "gatehouse.watch", "--port", str(port)], env=env, cwd=str(ROOT))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("TURNGREEN_")}
+        env.update(TURNGREEN_HOME=str(home), PYTHONPATH=str(ROOT))
+        server = subprocess.Popen([sys.executable, "-m", "turngreen.watch", "--port", str(port)], env=env, cwd=str(ROOT))
         procs.append(server)
         for _ in range(100):
             try:
@@ -139,7 +139,7 @@ def main():
                 time.sleep(0.1)
         url = f"http://127.0.0.1:{port}/"
         if not a.screenshots:
-            print(f"Gatehouse demo: {url}  (Ctrl+C to stop)")
+            print(f"Turngreen demo: {url}  (Ctrl+C to stop)")
             server.wait()
             return
         sys.path.insert(0, str(ROOT))

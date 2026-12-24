@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Gatehouse MCP server (stdio, newline-delimited JSON-RPC 2.0)."""
+"""Turngreen MCP server (stdio, newline-delimited JSON-RPC 2.0)."""
 import json
 import math
 import sys
 
-import gatehouse.jobs as jobs
-from gatehouse import __version__
+import turngreen.jobs as jobs
+from turngreen import __version__
 
 PROTO = "2025-06-18"
 
 TOOLS = [
     ("delegate",
-     "Hand a bounded coding task to a worker model. Gatehouse makes a git worktree on branch <prefix><name>, checks that `check` (a shell command run in the repo root, exit 0 = done) FAILS first, lets the worker edit only the comma-separated `owned` files, re-runs the check and every `guards` command (they must not newly fail versus the base commit), and commits on pass. You review with diff and merge yourself. Write `brief` as a complete spec: goal, constraints, where to look. extra_args go to the worker verbatim (e.g. [\"--max-turns\", \"40\"], [\"--require-exports\", \"a.py:f\"]). `requires` paths must exist before the job launches (chain jobs on merged files). Returns the job's status; then use wait.",
+     "Hand a bounded coding task to a worker model. Turngreen makes a git worktree on branch <prefix><name>, checks that `check` (a shell command run in the repo root, exit 0 = done) FAILS first, lets the worker edit only the comma-separated `owned` files, re-runs the check and every `guards` command (they must not newly fail versus the base commit), and commits on pass. You review with diff and merge yourself. Write `brief` as a complete spec: goal, constraints, where to look. extra_args go to the worker verbatim (e.g. [\"--max-turns\", \"40\"], [\"--require-exports\", \"a.py:f\"]). `requires` paths must exist before the job launches (chain jobs on merged files). Returns the job's status; then use wait.",
      {"type": "object",
       "properties": {
           "name": {"type": "string"},
@@ -28,7 +28,7 @@ TOOLS = [
      "One job's state: waiting (a requires path is missing), queued, starting, running, or finished: pass, fail, setup_error, already_passes (the check passed before any work: fix the check), cancelled, lost (died without a summary). Finished jobs carry the worker's summary (turns, tokens, minutes, guard results).",
      {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
     ("list",
-     "Every job Gatehouse knows (queued, launched and cancelled) with its state. Use it for an overview or to find a job name.",
+     "Every job Turngreen knows (queued, launched and cancelled) with its state. Use it for an overview or to find a job name.",
      {"type": "object", "properties": {}, "required": []}),
     ("wait",
      "Block until the FIRST of `names` is finished (pass, fail, setup_error, already_passes, cancelled, lost) and return its status, or {\"timeout\": true} after `timeout` seconds (max 600; call again to keep waiting). Already-finished jobs return at once, so remove a name once you have handled it.",
@@ -112,7 +112,7 @@ def handle(req):
         pv = params.get("protocolVersion") or PROTO
         return {"jsonrpc": "2.0", "id": id_,
                 "result": {"protocolVersion": pv, "capabilities": {"tools": {}},
-                           "serverInfo": {"name": "gatehouse", "version": __version__}}}
+                           "serverInfo": {"name": "turngreen", "version": __version__}}}
     if method == "ping":
         if notify:
             return None

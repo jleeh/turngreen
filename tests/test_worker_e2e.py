@@ -41,7 +41,7 @@ class WorkerE2E(unittest.TestCase):
         first = tools[0]["content"]
         self.assertIn("out/stray.txt", first, "the stray file is reported as undone")
         self.assertNotIn(".scratch/shot.txt", first, "a kept scratch file is not reported as reverted")
-        files = git(self.env.repo, "ls-tree", "-r", "--name-only", "gatehouse/t1").stdout
+        files = git(self.env.repo, "ls-tree", "-r", "--name-only", "turngreen/t1").stdout
         self.assertNotIn(".scratch/shot.txt", files, "scratch files are never committed")
 
     # ---- the happy path: edit, verified finish, commit on the run's own branch ----
@@ -49,8 +49,8 @@ class WorkerE2E(unittest.TestCase):
         rc, s, p = self.go([{"calls": [FIX]}, {"calls": [FINISH]}])
         self.assertEqual(rc, 0, p.stderr[-2000:])
         self.assertEqual(s["status"], "pass")
-        self.assertEqual(s["branch"], "gatehouse/t1")
-        show = git(self.env.repo, "show", "gatehouse/t1:calc.py").stdout
+        self.assertEqual(s["branch"], "turngreen/t1")
+        show = git(self.env.repo, "show", "turngreen/t1:calc.py").stdout
         self.assertIn("return a + b", show)
         self.assertIn("return a - b", (self.env.repo / "calc.py").read_text(), "the caller's working tree must never change")
         types = [e["type"] for e in self.env.live_events("t1")]
@@ -62,15 +62,15 @@ class WorkerE2E(unittest.TestCase):
         wrong = {"name": "replace_in_file", "args": {"path": "calc.py", "old": "return a - b", "new": "return a * b"}}
         rc, s, p = self.go([{"calls": [wrong]}, {"calls": [FINISH]}], name="w1", args=("--max-turns", "2"))
         self.assertEqual((rc, s["status"]), (1, "fail"), p.stderr[-2000:])
-        self.assertEqual(git(self.env.repo, "log", "-1", "--format=%s", "gatehouse/w1").stdout.strip(), "gatehouse WIP (fail): w1")
-        self.assertIn("return a * b", git(self.env.repo, "show", "gatehouse/w1:calc.py").stdout)
+        self.assertEqual(git(self.env.repo, "log", "-1", "--format=%s", "turngreen/w1").stdout.strip(), "turngreen WIP (fail): w1")
+        self.assertIn("return a * b", git(self.env.repo, "show", "turngreen/w1:calc.py").stdout)
         self.assertIn("return a - b", (self.env.repo / "calc.py").read_text())
 
     def test_owned_folder_never_created_does_not_block_the_commit(self):
         # A missing optional directory must not prevent Git from staging calc.py.
         rc, s, p = self.go([{"calls": [FIX]}, {"calls": [FINISH]}], name="o1", args=("--owned", "calc.py,newdir/"))
         self.assertEqual((rc, s["status"]), (0, "pass"), p.stderr[-2000:])
-        self.assertIn("return a + b", git(self.env.repo, "show", "gatehouse/o1:calc.py").stdout, "the pass was not committed")
+        self.assertIn("return a + b", git(self.env.repo, "show", "turngreen/o1:calc.py").stdout, "the pass was not committed")
         self.assertNotIn("commit_error", s)
 
     def test_owned_entry_naming_a_folder_owns_it_without_the_slash(self):
@@ -80,7 +80,7 @@ class WorkerE2E(unittest.TestCase):
         edit = {"name": "write_file", "args": {"path": "notes/a.txt", "content": "new\n"}}
         rc, s, p = self.go([{"calls": [edit]}, {"calls": [FIX]}, {"calls": [FINISH]}], name="d1", args=("--owned", "calc.py,notes"))
         self.assertEqual((rc, s["status"]), (0, "pass"), p.stderr[-2000:])
-        self.assertEqual(git(self.env.repo, "show", "gatehouse/d1:notes/a.txt").stdout, "new\n", "the folder entry did not own its file")
+        self.assertEqual(git(self.env.repo, "show", "turngreen/d1:notes/a.txt").stdout, "new\n", "the folder entry did not own its file")
 
     # ---- gate 1: the check must fail before any work starts ----
     def test_already_passing_check_exits_3(self):
@@ -104,8 +104,8 @@ class WorkerE2E(unittest.TestCase):
         sh = {"name": "run_shell", "args": {"cmd": "sed -i.bak 's/a - b/a + b/' calc.py && rm calc.py.bak && echo '# x' >> check_add.py && echo done"}}
         rc, s, p = self.go([{"calls": [sh]}, {"calls": [FINISH]}], name="t3b")
         self.assertEqual(rc, 0, p.stderr[-2000:])
-        self.assertIn("return a + b", git(self.env.repo, "show", "gatehouse/t3b:calc.py").stdout)
-        self.assertNotIn("# x", git(self.env.repo, "show", "gatehouse/t3b:check_add.py").stdout, "unowned changes are still undone")
+        self.assertIn("return a + b", git(self.env.repo, "show", "turngreen/t3b:calc.py").stdout)
+        self.assertNotIn("# x", git(self.env.repo, "show", "turngreen/t3b:check_add.py").stdout, "unowned changes are still undone")
 
     def test_finish_is_verified_not_trusted(self):
         rc, s, _ = self.go([{"calls": [FINISH]}], name="t4")
@@ -117,7 +117,7 @@ class WorkerE2E(unittest.TestCase):
         later = {"name": "write_file", "args": {"path": "calc.py", "content": "unchecked\n"}}
         rc, s, p = self.go([{"calls": [FIX, FINISH, later]}])
         self.assertEqual(rc, 0, p.stderr[-2000:])
-        self.assertEqual(git(self.env.repo, "show", "gatehouse/t1:calc.py").stdout, CALC_FIXED)
+        self.assertEqual(git(self.env.repo, "show", "turngreen/t1:calc.py").stdout, CALC_FIXED)
         self.assertNotIn("write_file", s["tool_counts"])
 
     def test_non_object_tool_arguments_do_not_crash_worker(self):
@@ -243,7 +243,7 @@ class WorkerConfig(unittest.TestCase):
         self.llm.close(); self.env.cleanup()
 
     def test_branch_prefix_and_model_name_from_config(self):
-        rc, s, p = self.env.run(self.llm.url, "c1", GATEHOUSE_BRANCH_PREFIX="gh/", GATEHOUSE_MODEL="qwen-test")
+        rc, s, p = self.env.run(self.llm.url, "c1", TURNGREEN_BRANCH_PREFIX="gh/", TURNGREEN_MODEL="qwen-test")
         self.assertEqual(rc, 0, p.stderr[-2000:])
         self.assertEqual(s["branch"], "gh/c1")
         self.assertIn("return a + b", git(self.env.repo, "show", "gh/c1:calc.py").stdout)
@@ -251,7 +251,7 @@ class WorkerConfig(unittest.TestCase):
 
     def test_home_from_config(self):
         other = self.env.tmp / "elsewhere"
-        rc, s, _ = self.env.run(self.llm.url, "c2", GATEHOUSE_HOME=other)
+        rc, s, _ = self.env.run(self.llm.url, "c2", TURNGREEN_HOME=other)
         self.assertEqual(rc, 0)
         self.assertTrue((other / "live" / "c2.jsonl").exists())
         self.assertTrue((other / "wt" / "c2").exists())

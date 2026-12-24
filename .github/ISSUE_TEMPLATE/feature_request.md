@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Describe a workflow Gatehouse could support
+about: Describe a workflow Turngreen could support
 ---
 
 ## What are you trying to do?

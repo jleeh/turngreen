@@ -10,7 +10,7 @@ Profiles are data (config.SANDBOX_STRICT). The config FILE defines looser profil
 A looser profile can add network, drop the PID namespace, un-hide or expose paths and keep extra env names. The sandbox does NOT
 contain code that a profile lets reach the host. One example is a host-program bridge that stays reachable through an exposed runtime socket.
 
-    python3 -m gatehouse.sandbox --repo R --wt W [--profile P] -- <command>     # run one command as a check runs it
+    python3 -m turngreen.sandbox --repo R --wt W [--profile P] -- <command>     # run one command as a check runs it
 """
 import argparse, glob as _glob, os, subprocess, sys
 
@@ -38,7 +38,7 @@ def build(cmd, cfg, repo, wt, profile_name=None):
 
 
 def _private_dirs(cfg, home):
-    """Gatehouse state that commands must not read: the home of Gatehouse (api_token, logs, hints) and the queue. Inside
+    """Turngreen state that commands must not read: the home of Turngreen (api_token, logs, hints) and the queue. Inside
     $HOME they are hidden with it. Outside $HOME they are hidden on their own."""
     out = []
     for d in (cfg.home, cfg.queue_dir):
@@ -53,11 +53,11 @@ def _env(cfg, P, home, tmp):
     # PYTHONDONTWRITEBYTECODE: without it, a same-size edit in the same second as the baseline check imports a stale .pyc
     # npm_config_cache: ~/.npm is read-only. A writable cache lets a run plant packages for npm of the user
     env = {"HOME": home, "PYTHONDONTWRITEBYTECODE": "1", "npm_config_cache": f"{tmp}/.npm"}
-    keep = list(cfg.sandbox["env"]) + [k for k in cfg.job_env_allow if not k.startswith("GATEHOUSE_")] + list(P.get("env", []))
+    keep = list(cfg.sandbox["env"]) + [k for k in cfg.job_env_allow if not k.startswith("TURNGREEN_")] + list(P.get("env", []))
     reserved = getattr(cfg, "model_key_envs", [getattr(cfg, "api_key_env", "")])
     env.update({k: os.environ[k] for k in keep if k in os.environ and k not in reserved})
-    if "GATEHOUSE_RUN_ID" in os.environ:
-        env["GATEHOUSE_RUN_ID"] = os.environ["GATEHOUSE_RUN_ID"]  # identify this run's remaining children on cancellation
+    if "TURNGREEN_RUN_ID" in os.environ:
+        env["TURNGREEN_RUN_ID"] = os.environ["TURNGREEN_RUN_ID"]  # identify this run's remaining children on cancellation
     return env
 
 
@@ -142,7 +142,7 @@ _MACH_NET = ["com.apple.dnssd.service", "com.apple.mDNSResponder", "com.apple.tr
 
 def _mac_temp_dirs():
     """macOS has no private /tmp for the command: hide the shared /tmp and the per-user temp root of the user (other apps keep
-    files there). The command gets its own TMPDIR inside the Gatehouse home."""
+    files there). The command gets its own TMPDIR inside the Turngreen home."""
     if sys.platform != "darwin":
         return []
     out = ["/private/tmp"]
@@ -241,7 +241,7 @@ def _seatbelt_argv(cmd, cfg, repo, wt, P):
 
 
 def main(argv=None):
-    from gatehouse.config import load
+    from turngreen.config import load
     ap = argparse.ArgumentParser(); ap.add_argument("--repo", required=True); ap.add_argument("--wt", required=True)
     ap.add_argument("--profile"); ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)

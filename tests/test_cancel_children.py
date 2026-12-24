@@ -2,7 +2,7 @@
 also puts them outside the worker's process group: killable tracks them, the worker kills them on SIGTERM, and cancel sweeps the
 job's worktree for anything left."""
 import os, pathlib, signal, subprocess, sys, tempfile, threading, time, unittest
-import gatehouse.killable as k
+import turngreen.killable as k
 from tests.harness.fixture import Env, git
 from tests.harness.mockllm import MockLLM
 
@@ -35,11 +35,11 @@ class KillAll(unittest.TestCase):
 @unittest.skipUnless(os.path.isdir("/proc"), "needs /proc")
 class KillInDir(unittest.TestCase):
     def test_cancel_requires_the_dispatched_run_and_group_leader(self):
-        from gatehouse import jobs
+        from turngreen import jobs
         from unittest import mock
         with mock.patch.object(jobs.osutil, "cmdline", return_value=["worker", "--name", "demo"]), \
              mock.patch.object(os, "getpgid", return_value=42) as group, \
-             mock.patch.object(pathlib.Path, "read_bytes", return_value=b"GATEHOUSE_RUN_ID=abc\0"):
+             mock.patch.object(pathlib.Path, "read_bytes", return_value=b"TURNGREEN_RUN_ID=abc\0"):
             self.assertFalse(jobs._worker_group(42, "demo", "different"))
             self.assertTrue(jobs._worker_group(42, "demo", "abc"))
             group.return_value = 41
@@ -48,7 +48,7 @@ class KillInDir(unittest.TestCase):
     def test_cancel_sweep_leaves_unrelated_process_in_checkout(self):
         with tempfile.TemporaryDirectory() as tmp:
             other = subprocess.Popen(["sleep", "30"], cwd=tmp)
-            owned = subprocess.Popen(["sleep", "30"], cwd=tmp, env=dict(os.environ, GATEHOUSE_RUN_ID="one"))
+            owned = subprocess.Popen(["sleep", "30"], cwd=tmp, env=dict(os.environ, TURNGREEN_RUN_ID="one"))
             try:
                 self.assertEqual(k.kill_in_dir(tmp, run_id="one"), [owned.pid])
                 self.assertIsNone(other.poll())

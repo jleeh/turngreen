@@ -2,7 +2,7 @@
 import pathlib
 import unittest
 
-from gatehouse import cleanup, config, jobs
+from turngreen import cleanup, config, jobs
 from tests.harness.fixture import Env, git
 from tests.harness.mockllm import MockLLM
 from tests.test_worker_e2e import FIX, FINISH
@@ -29,7 +29,7 @@ class Cleanup(unittest.TestCase):
         self.assertEqual(summary["cleanup"], "removed")
         self.assertEqual(self.env.live_events("job")[-1]["cleanup"], "removed")
         self.assertNotIn(str(self.env.worktree("job")), git(self.env.repo, "worktree", "list").stdout)
-        self.assertIn("return a + b", git(self.env.repo, "show", "gatehouse/job:calc.py").stdout)
+        self.assertIn("return a + b", git(self.env.repo, "show", "turngreen/job:calc.py").stdout)
         self.assertIn("return a - b", (self.env.repo / "calc.py").read_text())
 
     def test_failure_committed_before_cleanup(self):
@@ -37,7 +37,7 @@ class Cleanup(unittest.TestCase):
         summary = self.run_job("--max-turns", "2", calls=(wrong, FINISH))
         self.assertEqual(summary["status"], "fail")
         self.assertFalse(self.env.worktree("job").exists())
-        self.assertIn("return a * b", git(self.env.repo, "show", "gatehouse/job:calc.py").stdout)
+        self.assertIn("return a * b", git(self.env.repo, "show", "turngreen/job:calc.py").stdout)
 
     def test_already_passing(self):
         summary = self.run_job("--check", "true")
@@ -52,7 +52,7 @@ class Cleanup(unittest.TestCase):
 
     def test_guard_base_does_not_replace_another_job(self):
         other = self.env.worktree("job.guardbase")
-        result = git(self.env.repo, "worktree", "add", "-b", "gatehouse/job.guardbase", str(other))
+        result = git(self.env.repo, "worktree", "add", "-b", "turngreen/job.guardbase", str(other))
         self.assertEqual(result.returncode, 0, result.stderr)
         (other / "notes").write_text("keep")
         summary = self.run_job("--check", "true", "--guard", "true", "--guard-base", "HEAD")
@@ -74,13 +74,13 @@ class Cleanup(unittest.TestCase):
         self.assertEqual((src / "library").read_text(), "keep")
 
     def test_same_name_cannot_replace_a_saved_branch(self):
-        git(self.env.repo, "checkout", "-b", "gatehouse/job")
+        git(self.env.repo, "checkout", "-b", "turngreen/job")
         (self.env.repo / "calc.py").write_text("keep")
         git(self.env.repo, "commit", "-am", "saved")
         git(self.env.repo, "checkout", "master")
         rc, _, _ = self.env.run("http://127.0.0.1:9", "job", args=("--check", "true"))
         self.assertEqual(rc, 2)
-        self.assertEqual(git(self.env.repo, "show", "gatehouse/job:calc.py").stdout, "keep")
+        self.assertEqual(git(self.env.repo, "show", "turngreen/job:calc.py").stdout, "keep")
 
     def test_disabling_cleanup_does_not_make_saved_results_disposable(self):
         self.run_job("--check", "true", "--keep-worktree")
@@ -121,7 +121,7 @@ class CleanupSafety(unittest.TestCase):
         self.env = Env()
         self.addCleanup(self.env.cleanup)
         self.wt = self.env.worktree("example")
-        self.branch = "gatehouse/example"
+        self.branch = "turngreen/example"
         self.cfg = config.Config(home=self.env.gh, cleanup_worktrees=True, scratch=[".scratch"],
                                  cleanup_archive=[], cleanup_discard_ignored=[])
         result = git(self.env.repo, "worktree", "add", "-b", self.branch, str(self.wt))

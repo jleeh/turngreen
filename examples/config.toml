@@ -1,4 +1,4 @@
-# Copy to ~/.gatehouse/config.toml and set the endpoint and model it serves.
+# Copy to ~/.turngreen/config.toml and set the endpoint and model it serves.
 url = "http://127.0.0.1:8000/v1"
 model = "your-model-name"
 max_runs = 1

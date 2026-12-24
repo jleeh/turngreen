@@ -2,26 +2,26 @@
 
 Start with the [example TOML file](../examples/config.toml). Keep the working copy and credentials outside the repositories that workers can read.
 
-Gatehouse has neutral defaults. Each deployment, model, or project puts its own values in `<home>/config.toml`. The home folder is `$GATEHOUSE_HOME`, or `~/.gatehouse` by default. To use a file in a different place, set `GATEHOUSE_CONFIG`. An environment variable overrides the file, and the file overrides the default.
+Turngreen has neutral defaults. Each deployment, model, or project puts its own values in `<home>/config.toml`. The home folder is `$TURNGREEN_HOME`, or `~/.turngreen` by default. To use a file in a different place, set `TURNGREEN_CONFIG`. An environment variable overrides the file, and the file overrides the default.
 
 ## Core keys
 
 | Key | Environment variable | Default | Meaning |
 |---|---|---|---|
-| `url` | `GATEHOUSE_URL` | (required) | Base URL of an OpenAI-compatible server with tool calls (SGLang, vLLM, llama.cpp `--jinja`, a hosted API). It can end in `/v1` or not. |
-| `api_key_env` | | (none) | Name of the environment variable that holds a bearer key, for hosted APIs. If configured, the variable must be set. Gatehouse reserves every profile’s credential names so jobs cannot set them and sandboxed commands cannot inherit them. The key goes only to the initial request, so configure the final endpoint directly. |
-| `model` | `GATEHOUSE_MODEL` | `default` | Model name that Gatehouse sends to the server. |
-| `agent` | `GATEHOUSE_AGENT` | `gatehouse` | Commit author and message prefix (`<agent>: <job>`). Also used in the web user agent. |
-| `branch_prefix` | `GATEHOUSE_BRANCH_PREFIX` | `gatehouse/` | Each job commits on `<prefix><job>`. |
+| `url` | `TURNGREEN_URL` | (required) | Base URL of an OpenAI-compatible server with tool calls (SGLang, vLLM, llama.cpp `--jinja`, a hosted API). It can end in `/v1` or not. |
+| `api_key_env` | | (none) | Name of the environment variable that holds a bearer key, for hosted APIs. If configured, the variable must be set. Turngreen reserves every profile’s credential names so jobs cannot set them and sandboxed commands cannot inherit them. The key goes only to the initial request, so configure the final endpoint directly. |
+| `model` | `TURNGREEN_MODEL` | `default` | Model name that Turngreen sends to the server. |
+| `agent` | `TURNGREEN_AGENT` | `turngreen` | Commit author and message prefix (`<agent>: <job>`). Also used in the web user agent. |
+| `branch_prefix` | `TURNGREEN_BRANCH_PREFIX` | `turngreen/` | Each job commits on `<prefix><job>`. |
 | `default_branch` | | the current branch of the live repo | Where `lead_paths` come from. The tool help of the model names it. |
-| `queue_dir` | `GATEHOUSE_QUEUE` | `<home>/queue` | Job specs. The dispatcher launches the oldest first. |
-| `max_runs`, `max_runs_file` | `GATEHOUSE_MAX_RUNS` | `8`, `<home>/MAXRUNS` | Number of parallel runs. If the file exists, its value wins. |
-| `stagger_s`, `min_free_gb` | `GATEHOUSE_STAGGER_S`, `GATEHOUSE_MIN_FREE_GB` | `12`, `12` | Seconds between launches and the minimum available memory in GB. The dispatcher records delays in `<queue_dir>/dispatch.log`. |
-| `quiet_file` | `GATEHOUSE_QUIET` | (off) | While this file exists, model calls wait. Use it, for example, to free a shared GPU. |
-| `board_file` | `GATEHOUSE_BOARD` | `<home>/board.json` | The board of the lead on the watch page. |
-| `search_url` | `GATEHOUSE_SEARCH_URL` | (off) | SearXNG base URL. It turns on the `web_search` and `web_fetch` tools. |
-| `job_env_allow` | | `GATEHOUSE_MODEL` | Environment keys that a job spec can set. These keys reach the worker, which runs outside the sandbox. Some keys are always refused, also when you list them: `LD_*`, `DYLD_*`, `PYTHON*`, `GIT_*`, `NODE_*`, `PATH`, `HOME`, `BASH_ENV`, and `GATEHOUSE_*` except `GATEHOUSE_MODEL` and `GATEHOUSE_URL`. If a job sets `GATEHOUSE_URL` and `api_key_env` is set, the job stops: the key goes only to the configured URL. |
-| `writable_globs` | | `[]` | Existing regular report files in the live repo that checks can write. Use repository-relative globs. Gatehouse skips directories, symlinks and Git metadata. |
+| `queue_dir` | `TURNGREEN_QUEUE` | `<home>/queue` | Job specs. The dispatcher launches the oldest first. |
+| `max_runs`, `max_runs_file` | `TURNGREEN_MAX_RUNS` | `8`, `<home>/MAXRUNS` | Number of parallel runs. If the file exists, its value wins. |
+| `stagger_s`, `min_free_gb` | `TURNGREEN_STAGGER_S`, `TURNGREEN_MIN_FREE_GB` | `12`, `12` | Seconds between launches and the minimum available memory in GB. The dispatcher records delays in `<queue_dir>/dispatch.log`. |
+| `quiet_file` | `TURNGREEN_QUIET` | (off) | While this file exists, model calls wait. Use it, for example, to free a shared GPU. |
+| `board_file` | `TURNGREEN_BOARD` | `<home>/board.json` | The board of the lead on the watch page. |
+| `search_url` | `TURNGREEN_SEARCH_URL` | (off) | SearXNG base URL. It turns on the `web_search` and `web_fetch` tools. |
+| `job_env_allow` | | `TURNGREEN_MODEL` | Environment keys that a job spec can set. These keys reach the worker, which runs outside the sandbox. Some keys are always refused, also when you list them: `LD_*`, `DYLD_*`, `PYTHON*`, `GIT_*`, `NODE_*`, `PATH`, `HOME`, `BASH_ENV`, and `TURNGREEN_*` except `TURNGREEN_MODEL` and `TURNGREEN_URL`. If a job sets `TURNGREEN_URL` and `api_key_env` is set, the job stops: the key goes only to the configured URL. |
+| `writable_globs` | | `[]` | Existing regular report files in the live repo that checks can write. Use repository-relative globs. Turngreen skips directories, symlinks and Git metadata. |
 | `bwrap` | | `bwrap` on PATH | Path to bubblewrap (Linux). You can set it only in the file. |
 
 ## Worktree cleanup
@@ -34,15 +34,15 @@ cleanup_archive = ["reports/check.json"]  # optional additional output paths to 
 cleanup_discard_ignored = ["build-cache"] # optional disposable Git-ignored paths
 ```
 
-With cleanup enabled, the worker checks its own checkout under the worktree lock before publishing the end event. It handles passes, committed work in progress and jobs that already passed at baseline. It never sweeps old jobs. Cancellation, setup errors, commit errors, a Git lock, an unexpected branch or worktree, and changes outside the configured outputs leave the checkout available. A duplicate job name cannot replace the previous branch. Use `gatehouse jobs retry` to create a new attempt.
+With cleanup enabled, the worker checks its own checkout under the worktree lock before publishing the end event. It handles passes, committed work in progress and jobs that already passed at baseline. It never sweeps old jobs. Cancellation, setup errors, commit errors, a Git lock, an unexpected branch or worktree, and changes outside the configured outputs leave the checkout available. A duplicate job name cannot replace the previous branch. Use `turngreen jobs retry` to create a new attempt.
 
-The worker archives new files under `scratch` (by default `[".scratch"]`) and `cleanup_archive` in a unique `artifacts/<job>-…/` folder in the Gatehouse home. Use repository-relative file or directory names without trailing slashes or wildcards. Reserve these paths for generated output. Gatehouse excludes them from worker commits even inside an owned directory.
+The worker archives new files under `scratch` (by default `[".scratch"]`) and `cleanup_archive` in a unique `artifacts/<job>-…/` folder in the Turngreen home. Use repository-relative file or directory names without trailing slashes or wildcards. Reserve these paths for generated output. Turngreen excludes them from worker commits even inside an owned directory.
 
-Only list rebuildable, Git-ignored output in `cleanup_discard_ignored`. Other ignored files protect the checkout. Keep reports outside disposable directories. If Git reports a disposable directory as a single entry that could contain a requested report, Gatehouse retains the checkout. The worker removes its own unchanged dependency links without deleting their targets. Git performs the final removal without force.
+Only list rebuildable, Git-ignored output in `cleanup_discard_ignored`. Other ignored files protect the checkout. Keep reports outside disposable directories. If Git reports a disposable directory as a single entry that could contain a requested report, Turngreen retains the checkout. The worker removes its own unchanged dependency links without deleting their targets. Git performs the final removal without force.
 
-The job summary reports `cleanup` as `removed` or a reason for keeping the checkout. It records the original `worktree` path and, when available, the `commit` and `artifacts` directory. The command `gatehouse jobs diff NAME` uses the recorded commit even if the branch has moved, as long as Git still has that commit. To reopen the result, run `git worktree add ../inspect <branch>` from the repository using the branch in the summary.
+The job summary reports `cleanup` as `removed` or a reason for keeping the checkout. It records the original `worktree` path and, when available, the `commit` and `artifacts` directory. The command `turngreen jobs diff NAME` uses the recorded commit even if the branch has moved, as long as Git still has that commit. To reopen the result, run `git worktree add ../inspect <branch>` from the repository using the branch in the summary.
 
-For an individual job, pass `--keep-worktree` to the worker, append `-- --keep-worktree` to `gatehouse jobs delegate`, or set `extra_args` to `["--keep-worktree"]` through MCP or HTTP. Use this when another job requires a path inside the checkout.
+For an individual job, pass `--keep-worktree` to the worker, append `-- --keep-worktree` to `turngreen jobs delegate`, or set `extra_args` to `["--keep-worktree"]` through MCP or HTTP. Use this when another job requires a path inside the checkout.
 
 ## Project behavior
 
@@ -56,7 +56,7 @@ unless = 'sandbox'                # optional regex that cancels the rule
 refuse = true                     # true: refuse the command. false: run it and add the message as a NOTE.
 message = "a checker run by hand measures the live data, not your build: use run_check"
 
-[health]                          # flags in gatehouse.health and on the watch page
+[health]                          # flags in turngreen.health and on the watch page
 idle_turns = 120                  # idle: this many turns with fewer than idle_edits edits
 idle_edits = 5
 flat_min = 45                     # flat: check numbers did not change for this many minutes (at least flat_checks checks)
@@ -82,7 +82,7 @@ stall_turns = 120                 # stall: this many turns without new numbers (
 stall_min = 20                    # stall: this many minutes without new numbers (0 = off)
 stall_quiet_turns = 30            # after a lead note, no stall flag for this many turns
 
-[models."qwen3-coder"]            # a profile for one model, chosen by model or GATEHOUSE_MODEL (a job can set it in its env)
+[models."qwen3-coder"]            # a profile for one model, chosen by model or TURNGREEN_MODEL (a job can set it in its env)
 url = "http://127.0.0.1:8000/v1"
 api_key_env = ""
 [models."qwen3-coder".tuning]
@@ -101,7 +101,7 @@ command = ["bash", "/opt/tools/render.sh", "{worktree}", "{script}", "{args...}"
                                                                                       # "{<param>...}" inserts each word.
 timeout = 1200
 sandbox = true                    # the default. false: the tool runs with the full rights of the user. Use it only for trusted jobs.
-stall_marker = "render"           # on a stall exit code, Gatehouse writes <home>/stalled/<job>-<marker> (default: the tool name)
+stall_marker = "render"           # on a stall exit code, Turngreen writes <home>/stalled/<job>-<marker> (default: the tool name)
 [tools.render.params.script]
 description = "a .py path relative to the repo"
 kind = "path"                     # must stay inside the worktree
@@ -116,7 +116,7 @@ options = true                    # values can start with "-". Without it, a too
 
 ## Statistics on the watch page
 
-These adapters are in `gatehouse/adapters.py`. They are off unless you name them.
+These adapters are in `turngreen/adapters.py`. They are off unless you name them.
 
 ```toml
 gpu = "nvidia_smi"                # GPU use, memory, power, and temperature
@@ -127,13 +127,13 @@ container = "my-sglang"
 label = "sglang"
 ```
 
-Without them, the page shows the model name and the run data only. To add an adapter, write a function in `gatehouse/adapters.py` and register it there.
+Without them, the page shows the model name and the run data only. To add an adapter, write a function in `turngreen/adapters.py` and register it there.
 
 ## Sandbox
 
 The only built-in profile is `strict`. A new profile starts from `strict` and changes only the keys that you set. You assign a profile to each repository. For the full security model, see `docs/ARCHITECTURE.md`.
 
-Linux uses bubblewrap. macOS uses Seatbelt (`sandbox-exec`). Gatehouse builds both from the same profile keys. To choose the program yourself, set `backend` to `bwrap` or `seatbelt` in the file. The default is `auto`.
+Linux uses bubblewrap. macOS uses Seatbelt (`sandbox-exec`). Turngreen builds both from the same profile keys. To choose the program yourself, set `backend` to `bwrap` or `seatbelt` in the file. The default is `auto`.
 
 ```toml
 [sandbox]

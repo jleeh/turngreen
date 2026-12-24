@@ -29,7 +29,7 @@ def matches_run(pid, run_id):
         return True  # legacy launch records and macOS have no marker to check
     try:
         env = pathlib.Path(f"/proc/{pid}/environ").read_bytes()
-        return f"GATEHOUSE_RUN_ID={run_id}".encode() in env.split(b"\0")
+        return f"TURNGREEN_RUN_ID={run_id}".encode() in env.split(b"\0")
     except OSError:
         return False
 

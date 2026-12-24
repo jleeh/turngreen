@@ -9,7 +9,7 @@ import glob, json, os, shutil, subprocess, tempfile, time, unittest
 
 
 def find_chrome():
-    env = os.environ.get("GATEHOUSE_CHROME")
+    env = os.environ.get("TURNGREEN_CHROME")
     if env:
         return env
     # Use full Chromium or Chrome builds only. chrome-headless-shell does not answer on --remote-debugging-pipe.
@@ -29,10 +29,10 @@ def find_chrome():
 class Browser:
     def __init__(self):
         exe = find_chrome()
-        if os.environ.get("GATEHOUSE_SKIP_BROWSER"):
-            raise unittest.SkipTest("GATEHOUSE_SKIP_BROWSER is set")
+        if os.environ.get("TURNGREEN_SKIP_BROWSER"):
+            raise unittest.SkipTest("TURNGREEN_SKIP_BROWSER is set")
         if not exe:
-            raise unittest.SkipTest("no headless Chrome found (set GATEHOUSE_CHROME)")
+            raise unittest.SkipTest("no headless Chrome found (set TURNGREEN_CHROME)")
         # a cold Chrome on a busy CI runner can need more than 20 s to answer. Wait longer, and start it again once
         for attempt in (1, 2):
             try:
@@ -43,7 +43,7 @@ class Browser:
                     raise
 
     def _launch(self, exe):
-        self.profile = tempfile.mkdtemp(prefix="gatehouse-chrome-")
+        self.profile = tempfile.mkdtemp(prefix="turngreen-chrome-")
         r1, w1 = os.pipe()   # we write to chrome fd 3
         r2, w2 = os.pipe()   # chrome fd 4 is what we read
         args = [exe, "--headless=new", "--remote-debugging-pipe",

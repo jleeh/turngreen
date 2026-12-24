@@ -4,7 +4,7 @@ import os
 import pathlib
 import tempfile
 
-from gatehouse import gitsafe
+from turngreen import gitsafe
 
 
 def finish(cfg, wt, repo, gitdir, branch, summary, lock, keep=False, links=None):
@@ -90,6 +90,6 @@ def _remove(cfg, wt, repo, gitdir, branch, summary, links):
             (wt / path).rename(dest)
 
     for src in unlink:
-        src.unlink()  # Gatehouse created this link. Never follow it to the live repository.
+        src.unlink()  # Turngreen created this link. Never follow it to the live repository.
     rc, _ = gitsafe.run(["worktree", "remove", str(wt.absolute())], cwd=repo)
     return "kept by git" if rc else "removed"

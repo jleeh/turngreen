@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gatehouse watch page and HTTP API: a live view of the delegated jobs, plus the /v1 job routes.
+"""Turngreen watch page and HTTP API: a live view of the delegated jobs, plus the /v1 job routes.
 
-    python3 -m gatehouse.watch [--port 8777] [--host 127.0.0.1]
+    python3 -m turngreen.watch [--port 8777] [--host 127.0.0.1]
 
 It reads <home>/live/<job>.jsonl, the board from the config, and GPU and engine stats from the adapters named in the config
 (gpu = ..., [engine] kind = ...; none by default). The server pushes updates to the page over Server-Sent Events (GET /api/stream).
@@ -13,11 +13,11 @@ import socketserver
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
-import gatehouse.adapters as adapters
-import gatehouse.config as config
-import gatehouse.jobs as jobs
-import gatehouse.health as health
-from gatehouse.config import load
+import turngreen.adapters as adapters
+import turngreen.config as config
+import turngreen.jobs as jobs
+import turngreen.health as health
+from turngreen.config import load
 
 HERE = pathlib.Path(__file__).parent
 CFG = load()
@@ -32,11 +32,11 @@ MAX_BODY = 1_000_000
 
 
 def api_token():
-    """Writes need this token (header X-Gatehouse-Token). It lives in <home>/api_token (mode 0600, in a 0700 home). The user's
+    """Writes need this token (header X-Turngreen-Token). It lives in <home>/api_token (mode 0600, in a 0700 home). The user's
     own tools can read it. Sandboxed model commands cannot. The page gets it only from the link that main() prints."""
     home = config.ensure_home(CFG.home)
     if home.stat().st_mode & 0o077:
-        raise PermissionError("the Gatehouse home must be private")
+        raise PermissionError("the Turngreen home must be private")
     flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY
     fd = os.open(home / "api_token", flags, 0o600)
     with os.fdopen(fd, "r+b") as f:
@@ -413,9 +413,9 @@ class H(BaseHTTPRequestHandler):
         ct = self._single_header("Content-Type").split(";")[0].strip().lower()
         if ct != "application/json":
             self.send(415, json.dumps({"error": "content-type must be application/json"})); return False
-        if not hmac.compare_digest(self._single_header("X-Gatehouse-Token").encode(), self.server.token.encode()):
-            self.send(403, json.dumps({"error": "missing or wrong key: open the link that `gatehouse watch` printed "
-                                                    "(it ends in #key=...), or send X-Gatehouse-Token from <home>/api_token"})); return False
+        if not hmac.compare_digest(self._single_header("X-Turngreen-Token").encode(), self.server.token.encode()):
+            self.send(403, json.dumps({"error": "missing or wrong key: open the link that `turngreen watch` printed "
+                                                    "(it ends in #key=...), or send X-Turngreen-Token from <home>/api_token"})); return False
         length = self._single_header("Content-Length")
         if "Transfer-Encoding" in self.headers or not re.fullmatch(r"[0-9]{1,18}", length):
             self.send(400, json.dumps({"error": "bad Content-Length"})); return False
@@ -569,7 +569,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(408, json.dumps({"timeout": True}))
             return self.send(200, json.dumps(out))
         if u.path in ("/", "/index.html"):
-            # the page holds no key. The user opens the link that `gatehouse watch` prints once: its #key=... fragment never
+            # the page holds no key. The user opens the link that `turngreen watch` prints once: its #key=... fragment never
             # reaches a server, and the page keeps the key in its own (per-origin) storage. A program that loads this page,
             # for example a sandboxed command with network access, gets no key.
             return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
@@ -637,7 +637,7 @@ def main():
         server.token = api_token()
         LIVE.mkdir(exist_ok=True)
         server.server_activate()
-        print(f"Gatehouse watch listening on {a.host}:{server.server_port}", flush=True)
+        print(f"Turngreen watch listening on {a.host}:{server.server_port}", flush=True)
         if a.host in LOOPBACK_HOSTS or a.host == "0.0.0.0":
             print(f"To use the hint, cancel and retry buttons, open this link once: "
                   f"http://localhost:{server.server_port}/#key={server.token}", flush=True)

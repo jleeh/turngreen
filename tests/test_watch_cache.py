@@ -1,6 +1,6 @@
 """/api/tasks must not parse every live log again on every poll.
 
-gatehouse.watch.server.summary(p) keeps a cache for each path (module dict `_CACHE`, keyed by str(path)). On each call it decodes ONLY the complete lines added since its last call
+turngreen.watch.server.summary(p) keeps a cache for each path (module dict `_CACHE`, keyed by str(path)). On each call it decodes ONLY the complete lines added since its last call
 for that path. It holds back a trailing partial line until its newline arrives. It must return exactly what a fresh full parse
 returns. If a file shrank or was replaced (a rerun with the same name rewrites live/<name>.jsonl), the cache parses it again from the start.
 The code still checks liveness (pid -> "stopped") and the time-dependent health flags on every call. The cache keeps only what the
@@ -17,17 +17,17 @@ def ev_start(name, pid, t):
 class Cache(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-cache-"))
+        cls.tmp = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-cache-"))
         cls.old_env = dict(os.environ)
-        os.environ["GATEHOUSE_HOME"] = str(cls.tmp / "home")
-        os.environ["GATEHOUSE_ENGINE_CONTAINER"] = "no-such-container"
-        sys.modules.pop("gatehouse.watch.server", None)
-        cls.server = importlib.import_module("gatehouse.watch.server")
+        os.environ["TURNGREEN_HOME"] = str(cls.tmp / "home")
+        os.environ["TURNGREEN_ENGINE_CONTAINER"] = "no-such-container"
+        sys.modules.pop("turngreen.watch.server", None)
+        cls.server = importlib.import_module("turngreen.watch.server")
 
     @classmethod
     def tearDownClass(cls):
         os.environ.clear(); os.environ.update(cls.old_env)
-        sys.modules.pop("gatehouse.watch.server", None)
+        sys.modules.pop("turngreen.watch.server", None)
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def setUp(self):

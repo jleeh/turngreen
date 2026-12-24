@@ -17,9 +17,9 @@ htmlcov/
 .env
 .env.*
 !.env.example
-.gatehouse/
+.turngreen/
 /config.toml
 /api_token
-.gatehouse-test-*/
+.turngreen-test-*/
 # a deployment's own names for the project-words lint (tests/test_config.py)
 tests/.project_words

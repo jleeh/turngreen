@@ -1,7 +1,7 @@
 """The watch page shows health flags inline. The person who watches can act on a run (hint, cancel, retry with feedback, diff).
 
 Three layers:
-  - gatehouse.health.flags(events, now): the health rules as a pure function (the CLI still prints one line for each new flag).
+  - turngreen.health.flags(events, now): the health rules as a pure function (the CLI still prints one line for each new flag).
   - /api/tasks: every RUNNING task has "flags" (finished tasks have []). The payload also has "model" from the config.
   - the page itself, driven in a hidden headless Chromium (tests/harness/cdp.py). The tests skip when none is installed.
 
@@ -45,7 +45,7 @@ def check(t, result):
 
 class Flags(unittest.TestCase):
     def setUp(self):
-        from gatehouse.health import flags
+        from turngreen.health import flags
         self.flags = flags
         self.now = time.time()
 
@@ -114,8 +114,8 @@ class Page(unittest.TestCase):
         self.spec("fail1"); self.write_live("fail1", self.ended("fail1", "fail", now))
         self.spec("pass1"); self.write_live("pass1", self.ended("pass1", "pass", now))
         r = self.env.repo
-        git(r, "checkout", "-qb", "gatehouse/pass1"); (r / "calc.py").write_text((r / "calc.py").read_text().replace("a - b", "a + b"))
-        git(r, "commit", "-qam", "gatehouse: pass1"); git(r, "checkout", "-q", "master")
+        git(r, "checkout", "-qb", "turngreen/pass1"); (r / "calc.py").write_text((r / "calc.py").read_text().replace("a - b", "a + b"))
+        git(r, "commit", "-qam", "turngreen: pass1"); git(r, "checkout", "-q", "master")
         (self.env.gh / "cancelled").mkdir(parents=True); (self.env.gh / "cancelled" / "orphan1").write_text("")
         self.write_live("orphan1", self.ended("orphan1", "fail", now))
         self.start()
@@ -145,16 +145,16 @@ class Page(unittest.TestCase):
                  "pid": dead.pid, "max_turns": 9, "max_min": 9},
                 {"t": now - 299, "type": "turn", "n": 1, "elapsed_min": 0},
                 {"t": now - 290, "type": "end", "status": status, "turns": 1, "minutes": 0.2, "completion_tokens": 10,
-                 "diffstat": [], "branch": f"gatehouse/{name}"}]
+                 "diffstat": [], "branch": f"turngreen/{name}"}]
 
     def write_live(self, name, evs):
         (self.live / f"{name}.jsonl").write_text("".join(json.dumps(e) + "\n" for e in evs))
 
     def start(self):
         self.port = free_port()
-        e = self.env.env("http://127.0.0.1:9", GATEHOUSE_QUEUE=self.q, GATEHOUSE_MODEL=MODEL, GATEHOUSE_BOARD=self.env.tmp / "b.json",
-                         GATEHOUSE_ENGINE_CONTAINER="no-such-container-gatehouse-test")
-        p = subprocess.Popen([PY, "-m", "gatehouse.watch", "--port", str(self.port)], cwd=str(ROOT), env=e,
+        e = self.env.env("http://127.0.0.1:9", TURNGREEN_QUEUE=self.q, TURNGREEN_MODEL=MODEL, TURNGREEN_BOARD=self.env.tmp / "b.json",
+                         TURNGREEN_ENGINE_CONTAINER="no-such-container-turngreen-test")
+        p = subprocess.Popen([PY, "-m", "turngreen.watch", "--port", str(self.port)], cwd=str(ROOT), env=e,
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         self.procs.append(p)
         for _ in range(100):
@@ -190,7 +190,7 @@ class Page(unittest.TestCase):
     def page(self):
         from tests.harness.cdp import Browser
         self.browser = b = Browser()
-        # the key comes from the link that `gatehouse watch` prints, as a user opens it; the page itself never holds it
+        # the key comes from the link that `turngreen watch` prints, as a user opens it; the page itself never holds it
         b.open(f"http://127.0.0.1:{self.port}/#key=" + (self.env.gh / "api_token").read_text().strip())
         b.wait("document.querySelector('.run[data-n=\"run1\"]')")
         return b

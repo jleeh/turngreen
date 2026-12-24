@@ -45,7 +45,7 @@ jobs:
         run: sandbox-exec -p '(version 1)(allow default)' /usr/bin/true && echo "sandbox-exec ok"
       - name: Tests
         env:
-          GATEHOUSE_SKIP_BROWSER: ${{ matrix.skip_browser }}
+          TURNGREEN_SKIP_BROWSER: ${{ matrix.skip_browser }}
         run: python tests/parallel.py -j 4 -v
       - name: Build and check the installed package outside the checkout
         run: |
@@ -64,10 +64,10 @@ jobs:
           PY
           python -m pip install -q dist/*.whl
           cd "$RUNNER_TEMP"
-          gatehouse --version
-          gatehouse jobs --help
+          turngreen --version
+          turngreen jobs --help
           python -I - <<'PY'
           from importlib.resources import files
-          from gatehouse import cleanup, mcp
-          assert "<title>Gatehouse</title>" in files("gatehouse.watch").joinpath("index.html").read_text(encoding="utf-8")
+          from turngreen import cleanup, mcp
+          assert "<title>Turngreen</title>" in files("turngreen.watch").joinpath("index.html").read_text(encoding="utf-8")
           PY

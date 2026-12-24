@@ -16,13 +16,13 @@ def events_ended(name, pid):
             {"t": t + 3, "type": "tool", "name": "replace_in_file", "args": {}, "result": "ok: replaced 1 occurrence"},
             {"t": t + 4, "type": "turn", "n": 2, "elapsed_min": 0.1},
             {"t": t + 5, "type": "tool", "name": "finish", "args": {}, "result": "Verified: the check passes. Done."},
-            {"t": t + 6, "type": "end", "status": "pass", "minutes": 0.1, "diffstat": [" 1 file changed"], "branch": "gatehouse/" + name}]
+            {"t": t + 6, "type": "end", "status": "pass", "minutes": 0.1, "diffstat": [" 1 file changed"], "branch": "turngreen/" + name}]
 
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-test-"))
-        self.home = self.tmp / "home"; self.gh = self.home / ".gatehouse"; (self.gh / "live").mkdir(parents=True)
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-test-"))
+        self.home = self.tmp / "home"; self.gh = self.home / ".turngreen"; (self.gh / "live").mkdir(parents=True)
         self.procs = []
 
     def tearDown(self):
@@ -32,8 +32,8 @@ class Base(unittest.TestCase):
                 p.stderr.close()
 
     def env(self, **extra):
-        e = {k: v for k, v in os.environ.items() if not k.startswith("GATEHOUSE_")}
-        e.update(HOME=str(self.home), GATEHOUSE_HOME=str(self.gh), PYTHONPATH=str(ROOT), PATH=os.environ["PATH"])
+        e = {k: v for k, v in os.environ.items() if not k.startswith("TURNGREEN_")}
+        e.update(HOME=str(self.home), TURNGREEN_HOME=str(self.gh), PYTHONPATH=str(ROOT), PATH=os.environ["PATH"])
         e.update({k: str(v) for k, v in extra.items()})
         return e
 
@@ -43,7 +43,7 @@ class Base(unittest.TestCase):
 
 class Watch(Base):
     def start(self, **extra):
-        cmd = shlex.split(os.environ.get("GATEHOUSE_WATCH_CMD", f"{PY} -m gatehouse.watch"))
+        cmd = shlex.split(os.environ.get("TURNGREEN_WATCH_CMD", f"{PY} -m turngreen.watch"))
         self.port = free_port()
         self.procs.append(subprocess.Popen(cmd + ["--port", str(self.port)], cwd=str(ROOT), env=self.env(**extra),
                                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE))
@@ -69,7 +69,7 @@ class Watch(Base):
             self.assertIn(k, d)
         t = {x["name"]: x for x in d["tasks"]}
         self.assertEqual((t["done1"]["status"], t["done1"]["turns"], t["done1"]["edits"], t["done1"]["checks"], t["done1"]["last_check"],
-                          t["done1"]["tokens"], t["done1"]["branch"]), ("pass", 2, 1, 1, "pass", 20, "gatehouse/done1"))
+                          t["done1"]["tokens"], t["done1"]["branch"]), ("pass", 2, 1, 1, "pass", 20, "turngreen/done1"))
         self.assertEqual(t["live1"]["status"], "running")
         self.assertEqual(t["gone1"]["status"], "stopped")
 
@@ -97,19 +97,19 @@ class Watch(Base):
         self.assertIn("<html", self.get("/").lower())
     def test_board_from_config_and_title(self):
         b = self.tmp / "board.json"; b.write_text(json.dumps([{"name": "x", "state": "review"}]))
-        d = self.start(GATEHOUSE_BOARD=b)
+        d = self.start(TURNGREEN_BOARD=b)
         self.assertEqual(d["board"], [{"name": "x", "state": "review"}])
-        self.assertIn("<title>Gatehouse", self.get("/"))
+        self.assertIn("<title>Turngreen", self.get("/"))
 
     def test_bad_board_items_do_not_break_the_dashboard(self):
         board = self.tmp / "board.json"
         board.write_text('[null, {"name": "ok"}]')
-        self.assertEqual(self.start(GATEHOUSE_BOARD=board)["board"], [{"name": "ok"}])
+        self.assertEqual(self.start(TURNGREEN_BOARD=board)["board"], [{"name": "ok"}])
 
 
 class Health(Base):
     def health(self, **extra):
-        cmd = shlex.split(os.environ.get("GATEHOUSE_HEALTH_CMD", f"{PY} -m gatehouse.health"))
+        cmd = shlex.split(os.environ.get("TURNGREEN_HEALTH_CMD", f"{PY} -m turngreen.health"))
         return subprocess.run(cmd, cwd=str(ROOT), env=self.env(**extra), capture_output=True, text=True, timeout=60)
 
     def fake_run(self, name, runner="worker"):
@@ -145,10 +145,10 @@ class Health(Base):
 
     def test_health_before_first_launch(self):
         fresh = self.tmp / "fresh"
-        r = self.health(GATEHOUSE_HOME=fresh)
+        r = self.health(TURNGREEN_HOME=fresh)
         self.assertEqual(r.returncode, 0, r.stderr)
     def test_new_worker_name_counts(self):
-        p = self.fake_run("idle2", runner="gatehouse.worker"); self.write_live("idle2", self.idle_events("idle2", p.pid))
+        p = self.fake_run("idle2", runner="turngreen.worker"); self.write_live("idle2", self.idle_events("idle2", p.pid))
         r = self.health()
         self.assertIn("idle2: idle", r.stdout)
 
@@ -160,7 +160,7 @@ class ServerStart(unittest.TestCase):
         import socket
         from unittest import mock
         from http.server import BaseHTTPRequestHandler
-        from gatehouse.watch.server import Server
+        from turngreen.watch.server import Server
         with mock.patch.object(socket, "getfqdn", side_effect=AssertionError("reverse DNS lookup at start")):
             s = Server(("127.0.0.1", 0), BaseHTTPRequestHandler)
         try:

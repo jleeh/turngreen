@@ -2,7 +2,7 @@
 blank the watch page's tok/s and streams)."""
 import subprocess, unittest
 from unittest import mock
-import gatehouse.adapters as a
+import turngreen.adapters as a
 
 LINE = ("[x] Decode batch, #running-req: 2, #full token: 1, cuda graph: True, gen throughput (token/s): 250.50, #queue-req: 1\n")
 
