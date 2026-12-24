@@ -1,8 +1,8 @@
 """The API side of the security model (the sandbox side is in tests/test_sandbox.py):
   Host        a request must name an allowed host (421 if not), so a DNS-rebinding page cannot read runs, briefs, logs and diffs
   address     the server listens on loopback by default. --host opts in to more
-  writes      need X-Gatehouse-Token from <home>/api_token, because a sandboxed command can share the network
-  job env     an allow-list in delegate and in the dispatcher (never LD_PRELOAD, PYTHONPATH, GATEHOUSE_BWRAP...)
+  writes      need X-Turngreen-Token from <home>/api_token, because a sandboxed command can share the network
+  job env     an allow-list in delegate and in the dispatcher (never LD_PRELOAD, PYTHONPATH, TURNGREEN_BWRAP...)
   page        escapes every value, quotes included, because the model chooses the tool arguments
   cancel      signals only the worker process of that job, not any pid that a log names
   /v1/wait    a cap on concurrent requests, 503 beyond it
@@ -16,7 +16,7 @@ from tests.test_ui import Page
 class Api(Http):
     def test_private_token_is_stable_and_refuses_indirect_files(self):
         from unittest import mock
-        from gatehouse.watch import server
+        from turngreen.watch import server
         with mock.patch.object(server.CFG, "home", self.env.gh):
             token = server.api_token()
             self.assertEqual(server.api_token(), token)
@@ -35,13 +35,13 @@ class Api(Http):
     def test_write_headers_must_be_unambiguous(self):
         from email.message import Message
         from unittest import mock
-        from gatehouse.watch import server
+        from turngreen.watch import server
         h = object.__new__(server.H)
         h.server = mock.Mock(server_port=80, token="fixture")
         h.send = mock.Mock()
         h.client_address = ("127.0.0.1", 1)
         headers = {"Host": "localhost", "Origin": "http://localhost", "Content-Type": "application/json",
-                   "Content-Length": "2", "X-Gatehouse-Token": "fixture"}
+                   "Content-Length": "2", "X-Turngreen-Token": "fixture"}
         h.headers = Message()
         for name, value in headers.items():
             h.headers[name] = value
@@ -106,32 +106,32 @@ class Api(Http):
         body = json.dumps(self.job("tk1")).encode()
         h = {"Content-Type": "application/json"}
         self.assertEqual(self.raw("POST", "/v1/jobs", h, body)[0], 403)
-        self.assertEqual(self.raw("POST", "/v1/jobs", dict(h, **{"X-Gatehouse-Token": "x" * 43}), body)[0], 403)
-        self.assertEqual(self.raw("POST", "/v1/jobs", dict(h, **{"X-Gatehouse-Token": tok.read_text().strip()}), body)[0], 201)
+        self.assertEqual(self.raw("POST", "/v1/jobs", dict(h, **{"X-Turngreen-Token": "x" * 43}), body)[0], 403)
+        self.assertEqual(self.raw("POST", "/v1/jobs", dict(h, **{"X-Turngreen-Token": tok.read_text().strip()}), body)[0], 201)
         page = self.raw("GET", "/")[1].decode()
         # any local program (a sandboxed command with network access too) can load the page: it must not carry the key
         self.assertNotIn(tok.read_text().strip(), page)
 
     def test_env_allow_list(self):
         self.start()
-        for k in ("GATEHOUSE_BWRAP", "LD_PRELOAD", "PYTHONPATH", "GIT_CONFIG_COUNT", "PATH"):
+        for k in ("TURNGREEN_BWRAP", "LD_PRELOAD", "PYTHONPATH", "GIT_CONFIG_COUNT", "PATH"):
             code, out = self.req("POST", "/v1/jobs", self.job(f"env-{k.lower().replace('_', '-')}", env={k: "/tmp/x"}))
             self.assertEqual(code, 400, (k, out)); self.assertIn("not allowed", out["error"])
-        self.assertEqual(self.req("POST", "/v1/jobs", self.job("env-ok", env={"GATEHOUSE_MODEL": "m"}))[0], 201)
+        self.assertEqual(self.req("POST", "/v1/jobs", self.job("env-ok", env={"TURNGREEN_MODEL": "m"}))[0], 201)
 
     def test_dispatcher_drops_disallowed_env(self):
         self.q.mkdir(parents=True, exist_ok=True)
         probe = self.env.tmp / "probe.json"
         spec = {"name": "envd", "repo": str(self.env.repo), "args": [], "requires": [],
-                "env": {"LD_PRELOAD": "/nonexistent.so", "GATEHOUSE_MODEL": "kept"}}
+                "env": {"LD_PRELOAD": "/nonexistent.so", "TURNGREEN_MODEL": "kept"}}
         (self.q / "envd.json").write_text(json.dumps(spec))
-        e = self.e(); e["GATEHOUSE_WORKER_CMD"] = f"{PY} -c \"import json, os; json.dump({{k: os.environ.get(k) for k in ('LD_PRELOAD', 'GATEHOUSE_MODEL')}}, open('{probe}', 'w'))\""
-        subprocess.run([PY, "-m", "gatehouse.dispatch", "--once"], env=e, capture_output=True, timeout=60, cwd=str(self.env.repo))
+        e = self.e(); e["TURNGREEN_WORKER_CMD"] = f"{PY} -c \"import json, os; json.dump({{k: os.environ.get(k) for k in ('LD_PRELOAD', 'TURNGREEN_MODEL')}}, open('{probe}', 'w'))\""
+        subprocess.run([PY, "-m", "turngreen.dispatch", "--once"], env=e, capture_output=True, timeout=60, cwd=str(self.env.repo))
         for _ in range(50):
             if probe.exists() and probe.read_text():
                 break
             time.sleep(0.1)
-        self.assertEqual(json.loads(probe.read_text()), {"LD_PRELOAD": None, "GATEHOUSE_MODEL": "kept"})
+        self.assertEqual(json.loads(probe.read_text()), {"LD_PRELOAD": None, "TURNGREEN_MODEL": "kept"})
 
     def test_cancel_only_signals_the_jobs_worker(self):
         self.start()
@@ -171,7 +171,7 @@ class Api(Http):
         secret = self.env.home / ".ssh-key"; secret.write_text("PRIVATE-KEY-7f2c")
         self.assertEqual(self.req("POST", "/v1/jobs", self.job("sl1", requires=[str(self.env.tmp / "never")]))[0], 201)
         wt = self.env.gh / "wt" / "sl1"
-        subprocess.run(["git", "worktree", "add", "-q", "-b", "gatehouse/sl1", str(wt)], cwd=self.env.repo, check=True)
+        subprocess.run(["git", "worktree", "add", "-q", "-b", "turngreen/sl1", str(wt)], cwd=self.env.repo, check=True)
         (wt / "leak").symlink_to(secret)
         code, out = self.req("GET", "/v1/jobs/sl1/diff")
         self.assertEqual(code, 200, out)

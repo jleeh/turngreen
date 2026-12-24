@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gatehouse</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 width=%2264%22 height=%2264%22 role=%22img%22 aria-label=%22Gatehouse%22%3E %3Cdefs%3E %3CclipPath id=%22g%22%3E%3Crect x=%226%22 y=%226%22 width=%2252%22 height=%2252%22/%3E%3C/clipPath%3E %3C/defs%3E %3Crect x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 fill=%22none%22 stroke=%22%23c2922c%22 stroke-width=%224%22/%3E %3Cg clip-path=%22url(%23g)%22 stroke=%22%23c2922c%22 stroke-width=%225%22%3E %3Cpath d=%22M-10 26 L26 -10 M-10 42 L42 -10 M-10 58 L58 -10 M-10 74 L74 -10 M6 74 L74 6 M22 74 L74 22 M38 74 L74 38%22/%3E %3C/g%3E %3C/svg%3E">
+<title>Turngreen</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 width=%2264%22 height=%2264%22 role=%22img%22 aria-label=%22Turngreen%22%3E %3Cdefs%3E %3CclipPath id=%22g%22%3E%3Crect x=%226%22 y=%226%22 width=%2252%22 height=%2252%22/%3E%3C/clipPath%3E %3C/defs%3E %3Crect x=%225%22 y=%225%22 width=%2254%22 height=%2254%22 fill=%22none%22 stroke=%22%23c2922c%22 stroke-width=%224%22/%3E %3Cg clip-path=%22url(%23g)%22 stroke=%22%23c2922c%22 stroke-width=%225%22%3E %3Cpath d=%22M-10 26 L26 -10 M-10 42 L42 -10 M-10 58 L58 -10 M-10 74 L74 -10 M6 74 L74 6 M22 74 L74 22 M38 74 L74 38%22/%3E %3C/g%3E %3C/svg%3E">
 <style>
-/* Gatehouse watch: a quiet operations board. Flat panels and hairlines, square corners, condensed labels, tabular figures.
+/* Turngreen watch: a quiet operations board. Flat panels and hairlines, square corners, condensed labels, tabular figures.
    Color is only for state and stays muted: amber = running, green = pass, red = fail, orange = health flag. */
 :root{
   --bg:#f2f2ef; --panel:#fafaf8; --ink:#232523; --muted:#767a75; --line:#e2e3df; --soft:#ededea; --rule:#d6d8d3;
@@ -34,7 +34,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.45 var(--text)
 button{font:600 11px/1 var(--disp);letter-spacing:.09em;text-transform:uppercase;border-radius:0;cursor:pointer}
 [hidden]{display:none !important}
 
-/* header: the gatehouse bar */
+/* header: the turngreen bar */
 header{display:flex;align-items:stretch;flex-wrap:wrap;min-height:44px;background:var(--bar);color:var(--bar-ink);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--rule)}
 .brand{display:flex;align-items:center;gap:11px;padding:0 18px 0 0;min-height:44px}
 .brand .gate{width:14px;height:14px;margin-left:16px;background:repeating-linear-gradient(-45deg,var(--run) 0 3px,transparent 3px 6px);border:1px solid var(--run)}
@@ -181,7 +181,7 @@ pre.diffview .add{background:var(--add)} pre.diffview .del{background:var(--del)
 </head>
 <body>
 <header>
-  <div class="brand"><span class="gate" aria-hidden="true"></span><h1>Gatehouse</h1><span class="dot" id="liveDot"></span></div>
+  <div class="brand"><span class="gate" aria-hidden="true"></span><h1>Turngreen</h1><span class="dot" id="liveDot"></span></div>
   <span id="engine">worker</span>
   <div class="stats" id="stats"></div>
 </header>
@@ -203,29 +203,29 @@ pre.diffview .add{background:var(--add)} pre.diffview .del{background:var(--del)
 const $ = s => document.querySelector(s);
 // escapes for text AND attribute values (names and board fields land in data-n="..." / title="...")
 const esc = s => String(s ?? "").replace(/[&<>"'`]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
-// The key for writes comes from the link that `gatehouse watch` prints (#key=...). A fragment never reaches a server. The page
+// The key for writes comes from the link that `turngreen watch` prints (#key=...). A fragment never reaches a server. The page
 // keeps the key in its own storage (per origin, so other local sites cannot read it) and removes it from the address bar.
 const TOKEN = (() => {
   const m = location.hash.match(/(?:^#|&)key=([A-Za-z0-9_-]{32,})/);
   if (m) {
-    try { localStorage.setItem("gatehouse-key", m[1]); } catch (e) {}
+    try { localStorage.setItem("turngreen-key", m[1]); } catch (e) {}
     history.replaceState(null, "", location.pathname + location.search);
     return m[1];
   }
-  try { return localStorage.getItem("gatehouse-key") || ""; } catch (e) { return ""; }
+  try { return localStorage.getItem("turngreen-key") || ""; } catch (e) { return ""; }
 })();
 let wall = true, autoscroll = true, pinned = null, panes = new Map(), lastSet = "";
 const TAIL = 150000;    // a pane first loads only the last ~150 KB of its run (12 panes open at once)
 const KEEP_DONE = 90;   // seconds a finished run stays on the wall
-try { autoscroll = localStorage.getItem("gatehouse-scroll") !== "0";
-      const th = localStorage.getItem("gatehouse-theme"); if (th) document.documentElement.dataset.theme = th; } catch(e) {}
+try { autoscroll = localStorage.getItem("turngreen-scroll") !== "0";
+      const th = localStorage.getItem("turngreen-theme"); if (th) document.documentElement.dataset.theme = th; } catch(e) {}
 const setBtn = () => { $("#bFollow").classList.toggle("on", wall); $("#bScroll").classList.toggle("on", autoscroll); };
 setBtn();
 $("#bFollow").onclick = () => { wall = true; pinned = null; setBtn(); rerender(); };
-$("#bScroll").onclick = () => { autoscroll = !autoscroll; if (autoscroll) panes.forEach(p => { p.stick = true; p.bottom(); }); try{localStorage.setItem("gatehouse-scroll", autoscroll?"1":"0")}catch(e){}; setBtn(); };
+$("#bScroll").onclick = () => { autoscroll = !autoscroll; if (autoscroll) panes.forEach(p => { p.stick = true; p.bottom(); }); try{localStorage.setItem("turngreen-scroll", autoscroll?"1":"0")}catch(e){}; setBtn(); };
 $("#bTheme").onclick = () => { const r = document.documentElement; const cur = r.dataset.theme ||
   (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); r.dataset.theme = cur === "dark" ? "light" : "dark";
-  try{localStorage.setItem("gatehouse-theme", r.dataset.theme)}catch(e){} };
+  try{localStorage.setItem("turngreen-theme", r.dataset.theme)}catch(e){} };
 const ago = t => { const s = Math.max(0, Date.now()/1000 - t); return s < 60 ? `${s|0}s` : s < 3600 ? `${(s/60)|0}m` : `${(s/3600).toFixed(1)}h`; };
 const met = (label, value, unit) => `<div class="met"><span>${esc(label)}</span><b>${esc(value)}${unit ? `<small>${esc(unit)}</small>` : ""}</b></div>`;
 // the latest check of a RUNNING run is progress ("not passing yet"). Only an ended run gets a pass or fail result
@@ -275,7 +275,7 @@ class Pane {
     msg.className = "act-msg"; msg.textContent = "sending…";
     try {
       const r = await fetch("v1/jobs/" + encodeURIComponent(this.name) + "/" + kind,
-        {method: "POST", headers: {"Content-Type": "application/json", "X-Gatehouse-Token": TOKEN}, body: JSON.stringify(body)});
+        {method: "POST", headers: {"Content-Type": "application/json", "X-Turngreen-Token": TOKEN}, body: JSON.stringify(body)});
       let d = null; try { d = await r.json(); } catch(e) {}
       if (r.ok) {
         f.hidden = true;
@@ -305,7 +305,7 @@ class Pane {
     msg.className = "act-msg"; msg.textContent = "cancelling…";
     try {
       const r = await fetch("v1/jobs/" + encodeURIComponent(this.name) + "/cancel",
-        {method: "POST", headers: {"Content-Type": "application/json", "X-Gatehouse-Token": TOKEN}, body: "{}"});
+        {method: "POST", headers: {"Content-Type": "application/json", "X-Turngreen-Token": TOKEN}, body: "{}"});
       let d = null; try { d = await r.json(); } catch(e) {}
       if (r.ok) { msg.className = "act-msg ok"; msg.textContent = "Cancelled"; }
       else { msg.className = "act-msg err"; msg.textContent = (d && d.error) || ("HTTP " + r.status); }

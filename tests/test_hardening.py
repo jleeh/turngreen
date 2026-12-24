@@ -70,7 +70,7 @@ class Worker(unittest.TestCase):
                             call("run_check")], args=("--owned", "calc.py,src/"))
         self.assertFalse(marker.exists(), "the worker's git ran a filter of the nested repository")
         self.assertIn("REVERTED", self.results()[0])
-        tree = git(self.env.repo, "ls-tree", "-r", "gatehouse/h1").stdout
+        tree = git(self.env.repo, "ls-tree", "-r", "turngreen/h1").stdout
         self.assertIn("src/ok.txt", tree); self.assertNotIn("160000", tree)
 
     def test_populated_submodule_never_runs_its_filters(self):
@@ -80,7 +80,7 @@ class Worker(unittest.TestCase):
         self.go([call("run_shell", cmd=plant("sub", marker)), call("run_check")], args=("--owned", "calc.py,sub/"))
         self.assertFalse(marker.exists(), "the worker's git ran a filter of the submodule")
         self.assertIn("REVERTED", self.results()[0])
-        self.assertIn(head, git(repo, "ls-tree", "gatehouse/h1", "sub").stdout)   # the recorded commit did not change
+        self.assertIn(head, git(repo, "ls-tree", "turngreen/h1", "sub").stdout)   # the recorded commit did not change
 
     def test_nested_repo_hidden_by_an_ignore_rule_is_not_staged(self):
         repo, marker = self.env.repo, self.env.tmp / "ran"
@@ -89,7 +89,7 @@ class Worker(unittest.TestCase):
         self.go([call("run_shell", cmd=plant("src/n", marker)), call("write_file", path="src/.gitignore", content="")],
                 args=("--owned", "calc.py,src/"))
         self.assertFalse(marker.exists())
-        self.assertNotIn("160000", git(repo, "ls-tree", "-r", "gatehouse/h1").stdout)
+        self.assertNotIn("160000", git(repo, "ls-tree", "-r", "turngreen/h1").stdout)
 
     def test_sandbox_that_cannot_start_is_a_setup_error(self):
         fake = self.env.tmp / "bwrap"; fake.write_text("#!/bin/sh\necho 'setting up uid map: Permission denied' >&2\nexit 1\n"); fake.chmod(0o755)
@@ -99,7 +99,7 @@ class Worker(unittest.TestCase):
             rc, s, p = self.go([], name=name)
             self.assertEqual((rc, s.get("status")), (2, "setup_error"), p.stdout + p.stderr)
             self.assertIn("sandbox", s["why"]); self.assertEqual(self.llm.requests, [])
-            self.assertEqual(git(self.env.repo, "branch", "--list", f"gatehouse/{name}").stdout, "")   # nothing to clean up
+            self.assertEqual(git(self.env.repo, "branch", "--list", f"turngreen/{name}").stdout, "")   # nothing to clean up
             self.llm.close()
 
     def test_context_and_file_tools_share_read_boundaries(self):
@@ -129,7 +129,7 @@ class Worker(unittest.TestCase):
 
     def test_probes_preserve_checkout_files_and_restore_unusual_names(self):
         repo = self.env.repo
-        fixture = ".gatehouse_probe.py"
+        fixture = ".turngreen_probe.py"
         (repo / fixture).write_text("original")
         git(repo, "add", "-A"); git(repo, "commit", "-qm", "existing file")
         self.go([call("run_py", code="print(123)"),
@@ -153,7 +153,7 @@ class Worker(unittest.TestCase):
         self.llm = MockLLM([{"calls": [FINISH]}])
         cmd = self.env.worker_cmd() + ["--repo", str(self.env.repo), "--name", "notes", "--owned", "calc.py",
                                        "--check", "true", "--brief", "fixture", "--known-fail", "notes"]
-        run = subprocess.run(cmd, cwd=self.env.repo, env=self.env.env(self.llm.url, GATEHOUSE_JOB_ENV=""),
+        run = subprocess.run(cmd, cwd=self.env.repo, env=self.env.env(self.llm.url, TURNGREEN_JOB_ENV=""),
                              capture_output=True, text=True, timeout=30)
         self.assertEqual(run.returncode, 2, run.stderr[-500:])
         self.assertFalse(self.llm.requests)
@@ -171,7 +171,7 @@ class Worker(unittest.TestCase):
         self.assertTrue((self.wt() / ".git").read_text().startswith("gitdir:"))
         self.assertNotIn("/tmp/evil", (self.wt() / ".git").read_text())
         self.assertEqual(s.get("status"), "pass", p.stderr[-1500:])
-        self.assertIn("return a + b", git(self.env.repo, "show", "gatehouse/h1:calc.py").stdout, "the worker's own git still works")
+        self.assertIn("return a + b", git(self.env.repo, "show", "turngreen/h1:calc.py").stdout, "the worker's own git still works")
 
     def test_owned_dir_does_not_own_dotdot(self):
         rc, s, p = self.go([call("write_file", path="src/../check_add.py", content="print('ok add')\n"),
@@ -235,20 +235,20 @@ class Worker(unittest.TestCase):
     def test_api_key_never_goes_to_a_job_chosen_url(self):
         cfg = self.env.tmp / "config.toml"; cfg.write_text('api_key_env = "HARDEN_KEY"\n')
         self.llm = MockLLM([{"calls": [FINISH]}])
-        rc, s, p = self.env.run(self.llm.url, "h1", ("--max-turns", "1"), GATEHOUSE_CONFIG=cfg, HARDEN_KEY="sekrit",
-                                GATEHOUSE_JOB_ENV="GATEHOUSE_URL")
+        rc, s, p = self.env.run(self.llm.url, "h1", ("--max-turns", "1"), TURNGREEN_CONFIG=cfg, HARDEN_KEY="sekrit",
+                                TURNGREEN_JOB_ENV="TURNGREEN_URL")
         self.assertEqual(s.get("status"), "setup_error", p.stdout[-500:])
         self.assertFalse(self.llm.requests, "no request (and so no key) reached the job's URL")
 
 
 class Units(unittest.TestCase):
     def test_all_model_keys_are_reserved_across_profiles(self):
-        from gatehouse import config, sandbox
+        from turngreen import config, sandbox
         with tempfile.TemporaryDirectory() as d:
             path = pathlib.Path(d) / "config.toml"
             path.write_text('api_key_env = "KEY_A"\njob_env_allow = ["KEY_A", "KEY_B", "KEEP"]\n'
                             '[models.alt]\napi_key_env = "KEY_B"\n')
-            with mock.patch.dict(os.environ, GATEHOUSE_CONFIG=str(path), KEY_A=SECRET, KEY_B=SECRET, KEEP="yes"):
+            with mock.patch.dict(os.environ, TURNGREEN_CONFIG=str(path), KEY_A=SECRET, KEY_B=SECRET, KEEP="yes"):
                 cfg = config.load()
                 self.assertEqual(cfg.job_env_allow, ["KEEP"])
                 env = sandbox._env(cfg, {"env": ["KEY_A", "KEY_B"]}, "/work", "/tmp")
@@ -256,7 +256,7 @@ class Units(unittest.TestCase):
                 self.assertNotIn(SECRET, env.values())
 
     def test_replacement_leaves_other_file_names_and_modes_intact(self):
-        from gatehouse.workfiles import WorkFiles
+        from turngreen.workfiles import WorkFiles
         with tempfile.TemporaryDirectory() as d:
             wt = pathlib.Path(d)
             path = wt / "tool"
@@ -270,21 +270,21 @@ class Units(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o750)
 
     def test_model_credentials_stay_in_initial_request(self):
-        from gatehouse import netsafe
+        from turngreen import netsafe
         req = netsafe.model_request("https://model.example", {}, SECRET)
         self.assertEqual(req.get_header("Authorization"), "Bearer " + SECRET)
         self.assertNotIn("Authorization", req.headers)
         self.assertFalse(netsafe.model_request("https://model.example", {}, "").has_header("Authorization"))
 
     def test_model_key_is_excluded_from_sandbox(self):
-        from gatehouse import sandbox
+        from turngreen import sandbox
         from types import SimpleNamespace
         cfg = SimpleNamespace(sandbox={"env": ["MODEL_KEY"]}, job_env_allow=["MODEL_KEY"], api_key_env="MODEL_KEY")
         with mock.patch.dict(os.environ, MODEL_KEY=SECRET):
             self.assertNotIn("MODEL_KEY", sandbox._env(cfg, {"env": ["MODEL_KEY"]}, "/work", "/tmp"))
 
     def test_network_requires_public_addresses_and_valid_urls(self):
-        import gatehouse.netsafe as ns
+        import turngreen.netsafe as ns
         self.assertFalse(ns.is_public("100.64.0.1"))
         self.assertFalse(ns.is_public("::ffff:100.64.0.1"))
         self.assertFalse(ns.public_url("http://[invalid"))
@@ -295,7 +295,7 @@ class Units(unittest.TestCase):
 
     def test_diff_of_a_nested_repo_runs_no_filters(self):
         from types import SimpleNamespace
-        from gatehouse import jobs
+        from turngreen import jobs
         env = Env(); self.addCleanup(env.cleanup)
         wt, marker = env.worktree("n1"), env.tmp / "ran"; wt.parent.mkdir(parents=True)
         git(env.repo, "worktree", "add", "-q", "-b", "n1", str(wt))
@@ -306,7 +306,7 @@ class Units(unittest.TestCase):
         self.assertIn("changed", out); self.assertFalse(marker.exists())
 
     def test_gitsafe_deadline_includes_waiting_for_output(self):
-        from gatehouse import gitsafe
+        from turngreen import gitsafe
         # Simulate Git stalling before its first output while cleanup holds the lock.
         popen = subprocess.Popen
 
@@ -318,7 +318,7 @@ class Units(unittest.TestCase):
         self.assertEqual(rc, 124)
 
     def test_gitsafe_ignores_fsmonitor_and_refuses_a_changed_dotgit(self):
-        import gatehouse.gitsafe as gs
+        import turngreen.gitsafe as gs
         env = Env()
         try:
             mark = env.tmp / "FSMONITOR_RAN"
@@ -334,7 +334,7 @@ class Units(unittest.TestCase):
             env.cleanup()
 
     def test_extra_args_allowlist(self):
-        import gatehouse.jobs as jobs
+        import turngreen.jobs as jobs
         cfg = mock.Mock(tools={"render": {}})
         ok = ["--effort", "low", "--max-turns", "40", "--keep-going", "--base", "main", "--context", "a.py", "b.py",
               "--link", "node_modules", "--tool", "render", "--guard", "python3 t.py",
@@ -348,12 +348,12 @@ class Units(unittest.TestCase):
                 jobs.check_extra_args(bad, cfg)
 
     def test_worker_has_no_prefix_flags(self):
-        p = subprocess.run([PY, "-m", "gatehouse.worker", "--rep", "/x", "--name", "n", "--owned", "a", "--check", "c"],
+        p = subprocess.run([PY, "-m", "turngreen.worker", "--rep", "/x", "--name", "n", "--owned", "a", "--check", "c"],
                            cwd=str(ROOT), capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT)))
         self.assertNotEqual(p.returncode, 0); self.assertIn("--rep", p.stderr)
 
     def test_wait_and_names(self):
-        import gatehouse.jobs as jobs
+        import turngreen.jobs as jobs
         self.assertIsNone(jobs.NAME_RE.match("evil\n"))
         for t in (float("nan"), float("inf"), -1, "x"):
             with self.assertRaises(jobs.JobError):
@@ -362,24 +362,24 @@ class Units(unittest.TestCase):
             jobs.wait([], timeout=1, cfg=mock.Mock())
 
     def test_env_deny_list_beats_the_allow_list(self):
-        import gatehouse.config as config
+        import turngreen.config as config
         for k in ("LD_PRELOAD", "DYLD_INSERT_LIBRARIES", "PYTHONPATH", "GIT_CONFIG_COUNT", "PATH", "NODE_OPTIONS", "BASH_ENV",
-                  "GATEHOUSE_CONFIG", "GATEHOUSE_HOME", "GATEHOUSE_JOB_ENV", "GATEHOUSE_WORKER_CMD"):
+                  "TURNGREEN_CONFIG", "TURNGREEN_HOME", "TURNGREEN_JOB_ENV", "TURNGREEN_WORKER_CMD"):
             self.assertFalse(config.job_env_ok(k), k)
-        for k in ("GATEHOUSE_MODEL", "GATEHOUSE_URL", "EXAMPLE_DATA"):
+        for k in ("TURNGREEN_MODEL", "TURNGREEN_URL", "EXAMPLE_DATA"):
             self.assertTrue(config.job_env_ok(k), k)
-        home = tempfile.mkdtemp(prefix="gatehouse-test-")
+        home = tempfile.mkdtemp(prefix="turngreen-test-")
         try:
             (pathlib.Path(home) / "config.toml").write_text('job_env_allow = ["LD_PRELOAD", "MY_KEY"]\n')
-            p = subprocess.run([PY, "-c", "from gatehouse.config import load; print(load().job_env_allow)"], cwd=str(ROOT),
-                               capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT), GATEHOUSE_HOME=home))
+            p = subprocess.run([PY, "-c", "from turngreen.config import load; print(load().job_env_allow)"], cwd=str(ROOT),
+                               capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT), TURNGREEN_HOME=home))
             self.assertEqual(p.stdout.strip(), "['MY_KEY']", p.stderr)
         finally:
             shutil.rmtree(home, ignore_errors=True)
 
     def test_home_is_private(self):
-        import gatehouse.config as config
-        d = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-test-"))
+        import turngreen.config as config
+        d = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-test-"))
         try:
             h = d / "home"; config.ensure_home(h)
             self.assertEqual(stat.S_IMODE(h.stat().st_mode), 0o700)
@@ -389,7 +389,7 @@ class Units(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
     def test_dispatcher_sets_broken_specs_aside(self):
-        import gatehouse.dispatch as dispatch
+        import turngreen.dispatch as dispatch
         self.assertTrue(dispatch.spec_problem({"name": "../x", "repo": "/"}))
         self.assertTrue(dispatch.spec_problem({"name": "ok", "repo": "/", "env": ["x"]}))
         self.assertTrue(dispatch.spec_problem({"name": "ok", "repo": "/", "env": {"X": "bad\0value"}}))
@@ -398,7 +398,7 @@ class Units(unittest.TestCase):
         self.assertEqual(dispatch.spec_problem({"name": "ok", "repo": "/", "args": ["--x"], "env": {"A": "b"}}), "")
 
     def test_web_fetch_connects_only_to_the_address_it_checked(self):
-        import gatehouse.netsafe as ns
+        import turngreen.netsafe as ns
         public = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", 80))]
         local = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 80))]
         answers = [public, local]   # a rebinding host: public for the first lookup, loopback after

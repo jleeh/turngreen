@@ -32,7 +32,7 @@ class Vision(unittest.TestCase):
 
     def test_image_reaches_the_model_and_only_newest_kept(self):
         self.llm = MockLLM([{"calls": [LOOK]}, {"calls": [LOOK]}, {"calls": [FIX]}, {"calls": [FINISH]}])
-        rc, s, p = self.env.run(self.llm.url, "v1", GATEHOUSE_MODEL="vis")
+        rc, s, p = self.env.run(self.llm.url, "v1", TURNGREEN_MODEL="vis")
         self.assertEqual(rc, 0, p.stderr[-2000:])
         self.assertEqual(s["status"], "pass")
         reqs = self.llm.streamed()
@@ -58,7 +58,7 @@ class Vision(unittest.TestCase):
 
     def test_view_image_rejects_non_images(self):
         self.llm = MockLLM([{"calls": [{"name": "view_image", "args": {"path": "calc.py"}}]}, {"calls": [FIX]}, {"calls": [FINISH]}])
-        rc, s, p = self.env.run(self.llm.url, "v3", GATEHOUSE_MODEL="vis")
+        rc, s, p = self.env.run(self.llm.url, "v3", TURNGREEN_MODEL="vis")
         self.assertEqual(rc, 0, p.stderr[-2000:])
         self.assertEqual(image_msgs(self.llm.streamed()[1]), [], "no image message for a rejected file")
 

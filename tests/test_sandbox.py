@@ -1,7 +1,7 @@
 """The sandbox around every command that the model can influence.
 
 A command must not read credentials, .env files outside the repo, or inherited tokens. It must not write the settings of the user, the
-Gatehouse source or the job queue. It must not reach the network, a bridge to host programs, or the other processes of the user.
+Turngreen source or the job queue. It must not reach the network, a bridge to host programs, or the other processes of the user.
 
 In each test, the mocked model runs one run_shell command. The test reads what the model was shown (the tool result) and the disk.
 The default profile is strict. A looser profile is opt-in per repo, and only in the config FILE.
@@ -34,9 +34,9 @@ class Sandbox(unittest.TestCase):
 
     def run_cmd(self, cmd, config=None, **env):
         if config:
-            cfg = self.env.tmp / "config.toml"; cfg.write_text(config); env["GATEHOUSE_CONFIG"] = cfg
+            cfg = self.env.tmp / "config.toml"; cfg.write_text(config); env["TURNGREEN_CONFIG"] = cfg
         self.llm = MockLLM([{"calls": [shell(cmd)]}, {"calls": [FINISH]}])
-        env.setdefault("GATEHOUSE_QUEUE", self.queue)
+        env.setdefault("TURNGREEN_QUEUE", self.queue)
         rc, s, p = self.env.run(self.llm.url, "sb", ("--max-turns", "2"), **env)
         tools = [m for r in self.llm.requests for m in r.get("messages", []) if m.get("role") == "tool"]
         self.assertTrue(tools, p.stderr[-2000:])
@@ -101,21 +101,21 @@ class Sandbox(unittest.TestCase):
         self.assertNotIn(SECRET, out)
         self.assertIn("done", out)
 
-    def test_gatehouse_home_and_queue_outside_home_stay_hidden(self):
-        # outside $HOME, the home of Gatehouse (api_token, logs, hints) and the queue were readable in the strict profile
+    def test_turngreen_home_and_queue_outside_home_stay_hidden(self):
+        # outside $HOME, the home of Turngreen (api_token, logs, hints) and the queue were readable in the strict profile
         # not under /tmp: bubblewrap gives the command a private /tmp, which would hide them anyway
-        outside = pathlib.Path(tempfile.mkdtemp(prefix=".gatehouse-test-", dir=ROOT)); self.addCleanup(shutil.rmtree, outside, True)
+        outside = pathlib.Path(tempfile.mkdtemp(prefix=".turngreen-test-", dir=ROOT)); self.addCleanup(shutil.rmtree, outside, True)
         gh2, q2 = outside / "gh", outside / "queue"; gh2.mkdir(); q2.mkdir(); (gh2 / "api_token").write_text(SECRET)
         (q2 / "other.json").write_text(json.dumps({"env": {"X": SECRET}}))
-        out = self.run_cmd(f"cat '{gh2}/api_token' '{q2}/other.json' 2>&1; echo done", GATEHOUSE_HOME=gh2, GATEHOUSE_QUEUE=q2)
+        out = self.run_cmd(f"cat '{gh2}/api_token' '{q2}/other.json' 2>&1; echo done", TURNGREEN_HOME=gh2, TURNGREEN_QUEUE=q2)
         self.assertNotIn(SECRET, out)
         self.assertIn("done", out)
 
     def test_env_cannot_swap_the_sandbox(self):
-        # a job spec's env reaches the worker. GATEHOUSE_BWRAP=/usr/bin/env must not replace bwrap with a no-op.
+        # a job spec's env reaches the worker. TURNGREEN_BWRAP=/usr/bin/env must not replace bwrap with a no-op.
         fake = self.env.tmp / "fake-bwrap"
         fake.write_text('#!/bin/bash\nwhile [ "$1" != "bash" ]; do shift; done\nexec "$@"\n'); fake.chmod(0o755)
-        out = self.run_cmd("cat ~/.claude/.credentials.json 2>&1", GATEHOUSE_BWRAP=str(fake))
+        out = self.run_cmd("cat ~/.claude/.credentials.json 2>&1", TURNGREEN_BWRAP=str(fake))
         self.assertNotIn(SECRET, out)
 
     def test_interop_profile_is_config_file_only_and_keeps_home_hidden(self):

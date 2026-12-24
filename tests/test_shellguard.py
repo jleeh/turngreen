@@ -1,6 +1,6 @@
 """run_shell refuses recursive scans of filesystem roots, mount points and top-level folders outside the worktree."""
 import os, tempfile, unittest
-from gatehouse.shellguard import broad_scan
+from turngreen.shellguard import broad_scan
 
 WT = os.path.join(tempfile.gettempdir(), "wt", "job1")
 

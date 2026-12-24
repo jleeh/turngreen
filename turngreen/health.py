@@ -6,7 +6,7 @@ Flags (thresholds and patterns come from the [health] table of the config):
   long: the run lasts at least long_min.
   bad: the last 2 finished checks both match `bad`."""
 import json, os, re, time, glob, pathlib
-from gatehouse.config import ensure_home, load
+from turngreen.config import ensure_home, load
 
 _CFG = None
 
@@ -55,7 +55,7 @@ def main():
     L = pathlib.Path(CFG.home) / "live"
     SEEN = ensure_home(CFG.home) / "health_seen"
     seen = set(SEEN.read_text().split()) if SEEN.exists() else set()
-    from gatehouse.jobs import _is_worker      # a run is alive if the pid of its start event is the worker process of that job
+    from turngreen.jobs import _is_worker      # a run is alive if the pid of its start event is the worker process of that job
     now = time.time()
     out = []
     for f in glob.glob(str(L / "*.jsonl")):

@@ -115,7 +115,7 @@ class WorkFiles:
                     mode = old.st_mode & 0o777
             except FileNotFoundError:
                 pass
-            tmp = ".gatehouse-" + secrets.token_hex(16)
+            tmp = ".turngreen-" + secrets.token_hex(16)
             out = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode, dir_fd=fd)
             try:
                 with os.fdopen(out, "wb") as f:

@@ -1,7 +1,7 @@
 """One place for every path, port, name and project-specific behavior. Precedence: env, then config file, then default.
 
-Defaults are neutral (home ~/.gatehouse, nothing project-specific is on). Put what a project needs in <home>/config.toml (or
-GATEHOUSE_CONFIG). That includes its model server, custom tools (such as a headless renderer), lead-owned check folders,
+Defaults are neutral (home ~/.turngreen, nothing project-specific is on). Put what a project needs in <home>/config.toml (or
+TURNGREEN_CONFIG). That includes its model server, custom tools (such as a headless renderer), lead-owned check folders,
 report files that the checks write into the live repo, health patterns, an engine stats adapter and sandbox profiles.
 See docs/CONFIG.md for every key.
 """
@@ -32,12 +32,12 @@ class Config:
 
 
 # Environment keys that a job spec can set (delegate refuses other keys and the dispatcher drops them). They reach the worker
-# process, which is not in the sandbox. GATEHOUSE_MODEL picks a [models.NAME] profile of the config file.
-JOB_ENV_ALLOW = ["GATEHOUSE_MODEL"]
+# process, which is not in the sandbox. TURNGREEN_MODEL picks a [models.NAME] profile of the config file.
+JOB_ENV_ALLOW = ["TURNGREEN_MODEL"]
 # Keys that no job can set, whatever job_env_allow says: they change how the worker, git or the interpreters run
-# (code injection) or which settings Gatehouse uses. GATEHOUSE_URL is allowed only if the config file lists it.
+# (code injection) or which settings Turngreen uses. TURNGREEN_URL is allowed only if the config file lists it.
 JOB_ENV_DENY = re.compile(r"^(LD_|DYLD_|PYTHON|GIT_|NODE_|NPM_CONFIG_|PERL5|RUBY|BASH_ENV$|ENV$|PATH$|HOME$|SHELL$|IFS$|TMPDIR$"
-                          r"|GATEHOUSE_(?!MODEL$|URL$))", re.I)
+                          r"|TURNGREEN_(?!MODEL$|URL$))", re.I)
 
 
 def job_env_ok(key):
@@ -45,7 +45,7 @@ def job_env_ok(key):
 
 
 def ensure_home(path):
-    """Create the Gatehouse home with mode 0700. It holds the API token, model transcripts and repo code. An existing home
+    """Create the Turngreen home with mode 0700. It holds the API token, model transcripts and repo code. An existing home
     that other users can read is tightened to 0700."""
     p = pathlib.Path(path)
     p.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -68,7 +68,7 @@ SANDBOX_HOME_RO = [".asdf", ".tool-versions", ".nvm", ".pyenv", ".cache/ms-playw
                    ".rustup", ".local/bin", ".local/lib", ".local/share/uv/python", ".local/share/uv/tools", ".local/share/mise", ".volta"]
 # not ~/.gitconfig (it can hold credentials: url.insteadOf with a token, http.extraheader), not uv's credentials store
 
-# Health rules (gatehouse.health). progress: numbers that the "flat" flag compares between check outputs. bad: failure kinds for the "bad" flag.
+# Health rules (turngreen.health). progress: numbers that the "flat" flag compares between check outputs. bad: failure kinds for the "bad" flag.
 HEALTH = {"idle_turns": 120, "idle_edits": 5, "flat_min": 45, "flat_checks": 3, "long_min": 180,
           "progress": r": \d+(?:\.\d+)?|\b\d+\.\d+\b", "bad": r"timed out|TIMED OUT|KILLED|regress:\w+"}
 
@@ -109,10 +109,10 @@ def _sandbox(c):
 
 
 def load():
-    home_env = os.environ.get("GATEHOUSE_HOME")
-    home = _expand(home_env) if home_env else os.path.expanduser("~/.gatehouse")
+    home_env = os.environ.get("TURNGREEN_HOME")
+    home = _expand(home_env) if home_env else os.path.expanduser("~/.turngreen")
 
-    cfg_file = os.environ.get("GATEHOUSE_CONFIG") or str(pathlib.Path(home) / "config.toml")
+    cfg_file = os.environ.get("TURNGREEN_CONFIG") or str(pathlib.Path(home) / "config.toml")
     file_cfg = {}
     if cfg_file and os.path.exists(cfg_file):
         with open(cfg_file, "rb") as f:
@@ -143,43 +143,43 @@ def load():
     home_path = _expand(str(home))
     bwrap_default = shutil.which("bwrap") or next((p for p in ("/usr/bin/bwrap", "/home/linuxbrew/.linuxbrew/bin/bwrap",
                                                                "/opt/homebrew/bin/bwrap") if os.path.exists(p)), "bwrap")
-    worker_default = [sys.executable, "-m", "gatehouse.worker"]
+    worker_default = [sys.executable, "-m", "turngreen.worker"]
 
     H = pathlib.Path(home_path)
-    quiet_file = _expand(str(pick("quiet_file", ["GATEHOUSE_QUIET"], "")))          # optional: while this file exists, model calls wait
-    queue_dir = _expand(str(pick("queue_dir", ["GATEHOUSE_QUEUE"], str(H / "queue"))))
-    max_runs_file = _expand(str(pick("max_runs_file", ["GATEHOUSE_MAX_RUNS_FILE"], str(H / "MAXRUNS"))))
-    board_file = _expand(str(pick("board_file", ["GATEHOUSE_BOARD"], str(H / "board.json"))))
+    quiet_file = _expand(str(pick("quiet_file", ["TURNGREEN_QUIET"], "")))          # optional: while this file exists, model calls wait
+    queue_dir = _expand(str(pick("queue_dir", ["TURNGREEN_QUEUE"], str(H / "queue"))))
+    max_runs_file = _expand(str(pick("max_runs_file", ["TURNGREEN_MAX_RUNS_FILE"], str(H / "MAXRUNS"))))
+    board_file = _expand(str(pick("board_file", ["TURNGREEN_BOARD"], str(H / "board.json"))))
     engine = dict(file_cfg.get("engine") or {})
     engine.setdefault("kind", ""); engine.setdefault("label", engine["kind"])
-    if os.environ.get("GATEHOUSE_ENGINE_CONTAINER"):
-        engine["container"] = os.environ["GATEHOUSE_ENGINE_CONTAINER"]
+    if os.environ.get("TURNGREEN_ENGINE_CONTAINER"):
+        engine["container"] = os.environ["TURNGREEN_ENGINE_CONTAINER"]
 
-    model = str(pick("model", ["GATEHOUSE_MODEL"], ""))
+    model = str(pick("model", ["TURNGREEN_MODEL"], ""))
     models = file_cfg.get("models") or {}
     prof = models.get(model, {})
     # Jobs can switch profiles. Reserve every model credential across all profiles.
     model_keys = sorted({str(p["api_key_env"]) for p in (file_cfg, *models.values()) if p.get("api_key_env")})
     return Config(
         home=home_path,
-        url=str(os.environ.get("GATEHOUSE_URL") or prof.get("url") or file_cfg.get("url") or ""),   # OpenAI-compatible base URL
+        url=str(os.environ.get("TURNGREEN_URL") or prof.get("url") or file_cfg.get("url") or ""),   # OpenAI-compatible base URL
         model=model,                                               # model name sent to the server
         api_key_env=str(prof.get("api_key_env") or file_cfg.get("api_key_env") or ""),   # env var that holds a bearer key (hosted APIs)
         model_key_envs=model_keys,
-        agent=str(pick("agent", ["GATEHOUSE_AGENT"], "gatehouse")),   # commit author, message prefix, user agent
+        agent=str(pick("agent", ["TURNGREEN_AGENT"], "turngreen")),   # commit author, message prefix, user agent
         cleanup_worktrees=file_cfg.get("cleanup_worktrees") is True,
         cleanup_archive=pick_list("cleanup_archive", []),
         cleanup_discard_ignored=pick_list("cleanup_discard_ignored", []),
-        branch_prefix=str(pick("branch_prefix", ["GATEHOUSE_BRANCH_PREFIX"], "gatehouse/")),
+        branch_prefix=str(pick("branch_prefix", ["TURNGREEN_BRANCH_PREFIX"], "turngreen/")),
         default_branch=str(pick("default_branch", [], "")),     # "" = the current branch of the live repo
         quiet_file=quiet_file,
         queue_dir=queue_dir,
         max_runs_file=max_runs_file,
-        max_runs=pick_int("max_runs", ["GATEHOUSE_MAX_RUNS"], 8),
-        stagger_s=pick_int("stagger_s", ["GATEHOUSE_STAGGER_S"], 12),
-        min_free_gb=pick_int("min_free_gb", ["GATEHOUSE_MIN_FREE_GB"], 12),
+        max_runs=pick_int("max_runs", ["TURNGREEN_MAX_RUNS"], 8),
+        stagger_s=pick_int("stagger_s", ["TURNGREEN_STAGGER_S"], 12),
+        min_free_gb=pick_int("min_free_gb", ["TURNGREEN_MIN_FREE_GB"], 12),
         board_file=board_file,
-        search_url=str(pick("search_url", ["GATEHOUSE_SEARCH_URL"], "")),   # SearXNG base URL. "" = no web_search or web_fetch tools
+        search_url=str(pick("search_url", ["TURNGREEN_SEARCH_URL"], "")),   # SearXNG base URL. "" = no web_search or web_fetch tools
         engine=engine,                                             # watch-page engine stats adapter: {kind, container, label}
         bwrap=str(pick("bwrap", [], bwrap_default)),   # config file only: an env override lets a job spec replace the sandbox
         writable_globs=pick_list("writable_globs", []),            # report files in the live repo that the checks can write (glob, repo-relative)
@@ -191,8 +191,8 @@ def load():
         tools=dict(file_cfg.get("tools") or {}),                   # custom tools that a job turns on with --tool NAME (docs/CONFIG.md)
         health={**HEALTH, **(file_cfg.get("health") or {})},
         tuning=_tuning(file_cfg.get("tuning"), prof.get("tuning")),
-        gpu=str(pick("gpu", [], "")),                              # watch-page GPU stats adapter (gatehouse/adapters.py). "" = none
-        worker_cmd=shlex.split(os.environ["GATEHOUSE_WORKER_CMD"]) if os.environ.get("GATEHOUSE_WORKER_CMD") else list(worker_default),
+        gpu=str(pick("gpu", [], "")),                              # watch-page GPU stats adapter (turngreen/adapters.py). "" = none
+        worker_cmd=shlex.split(os.environ["TURNGREEN_WORKER_CMD"]) if os.environ.get("TURNGREEN_WORKER_CMD") else list(worker_default),
         sandbox=_sandbox(file_cfg.get("sandbox", {})),
         job_env_allow=[k for k in pick_list("job_env_allow", JOB_ENV_ALLOW) if job_env_ok(k) and k not in model_keys],
     )

@@ -30,7 +30,7 @@ class Stall(unittest.TestCase):
         cfg = self.env.tmp / "config.toml"
         cfg.write_text("[tuning]\n" + tuning)
         self.llm = MockLLM(script)
-        return self.env.run(self.llm.url, name, args, GATEHOUSE_CONFIG=cfg)
+        return self.env.run(self.llm.url, name, args, TURNGREEN_CONFIG=cfg)
 
     def marker(self, name):
         return self.env.gh / "stalled" / name

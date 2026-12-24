@@ -68,7 +68,7 @@ class Generic(unittest.TestCase):
         cfg = self.env.tmp / "config.toml"; cfg.write_text(config)
         self.llm = MockLLM([{"calls": [c]} for c in calls] + [{"calls": [FINISH]}])
         rc, s, p = self.env.run(self.llm.url if url is None else url, name, ("--max-turns", str(len(calls) + 1), *args),
-                                GATEHOUSE_CONFIG=cfg, **env)
+                                TURNGREEN_CONFIG=cfg, **env)
         return rc, s, p
 
     def tool_results(self):

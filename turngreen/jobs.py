@@ -13,9 +13,9 @@ import sys
 import tempfile
 import time
 
-import gatehouse.config as config
-import gatehouse.osutil as osutil
-import gatehouse.gitsafe as gitsafe
+import turngreen.config as config
+import turngreen.osutil as osutil
+import turngreen.gitsafe as gitsafe
 import math
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\Z")   # \Z: "$" also matches before a final newline
@@ -113,8 +113,8 @@ def _pid_alive(pid):
 
 
 def _unknown(cfg, name):
-    # name the queue: a CLI run without the deployment's GATEHOUSE_HOME looks in the default home and finds nothing
-    return JobError(f"unknown job: {name} (looked in {cfg.queue_dir}; another deployment? set GATEHOUSE_HOME or GATEHOUSE_CONFIG)")
+    # name the queue: a CLI run without the deployment's TURNGREEN_HOME looks in the default home and finds nothing
+    return JobError(f"unknown job: {name} (looked in {cfg.queue_dir}; another deployment? set TURNGREEN_HOME or TURNGREEN_CONFIG)")
 
 
 def _is_worker(pid, name):
@@ -462,7 +462,7 @@ def _worktree_diff(cfg, name, repo):
         return ""
     gd = gitsafe.worktree_gitdir(wt, repo)
     if not gd:
-        return "\n(the .git file of the worktree was changed: Gatehouse does not run git there)\n"
+        return "\n(the .git file of the worktree was changed: Turngreen does not run git there)\n"
     rc, out = gitsafe.run(["diff", gitsafe.NO_NESTED, "HEAD"], cwd=wt, gitdir=gd, worktree=wt)
     rc2, others = gitsafe.run(["ls-files", "--others", "--exclude-standard", "-z"], cwd=wt, gitdir=gd, worktree=wt, limit=200_000)
     budget = 4_000_000 - len(out)
@@ -534,7 +534,7 @@ def _cancel(name, cfg):
             except ProcessLookupError:
                 pass
         if run_id:
-            from gatehouse.killable import kill_in_dir
+            from turngreen.killable import kill_in_dir
             kill_in_dir(pathlib.Path(cfg.home) / "wt" / name, run_id=run_id)
         (cp / name).write_text("")
     return status(name, cfg)
@@ -641,7 +641,7 @@ def _print(obj):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="gatehouse.jobs")
+    ap = argparse.ArgumentParser(prog="turngreen.jobs")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_del = sub.add_parser("delegate")

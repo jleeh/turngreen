@@ -3,7 +3,7 @@
 A child in its own session can hold the output pipe after the group kill. Without the pipe-holder sweep, run() never returns.
 """
 import os, subprocess, time, unittest, uuid
-from gatehouse import killable
+from turngreen import killable
 
 
 def alive(tag):

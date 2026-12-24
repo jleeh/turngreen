@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Queue dispatcher for gatehouse. See tests/test_dispatch.py for the spec."""
+"""Queue dispatcher for turngreen. See tests/test_dispatch.py for the spec."""
 import argparse
 import fcntl
 import json
@@ -10,9 +10,9 @@ import subprocess
 import sys
 import time
 
-import gatehouse.config as config
-import gatehouse.jobs as jobs
-import gatehouse.osutil as osutil
+import turngreen.config as config
+import turngreen.jobs as jobs
+import turngreen.osutil as osutil
 
 
 def load_cfg():
@@ -159,10 +159,10 @@ def one_pass(cfg, once=False):
         if dropped:      # the spec env reaches the unsandboxed worker: pass only allow-listed keys (see config.JOB_ENV_ALLOW)
             log(cfg, f"{t['name']}: dropped env keys {dropped}")
         applied = {k: str(v) for k, v in spec_env.items() if k in cfg.job_env_allow}
-        # GATEHOUSE_JOB_ENV tells the worker which keys the JOB set, for example so that it never sends the API key to a
+        # TURNGREEN_JOB_ENV tells the worker which keys the JOB set, for example so that it never sends the API key to a
         # server URL that a job chose
         run_id = secrets.token_hex(16)
-        env = dict(os.environ, **applied, GATEHOUSE_JOB_ENV=",".join(sorted(applied)), GATEHOUSE_RUN_ID=run_id)
+        env = dict(os.environ, **applied, TURNGREEN_JOB_ENV=",".join(sorted(applied)), TURNGREEN_RUN_ID=run_id)
         with jobs.job_lock(cfg, name):
             if not p.exists() or (logs.parent / "cancelled" / name).exists():
                 continue

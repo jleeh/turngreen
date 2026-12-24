@@ -25,7 +25,7 @@ class Base(unittest.TestCase):
         self.llm = MockLLM([{"calls": [c]} for c in calls] + [{"calls": [FINISH]}])
         u = self.llm.url if url is None else url.replace("MOCK", self.llm.url)
         cfg.write_text(config.replace("MOCK", self.llm.url))
-        return self.env.run(u, name, ("--max-turns", str(len(calls) + 1)), GATEHOUSE_CONFIG=cfg, **env)
+        return self.env.run(u, name, ("--max-turns", str(len(calls) + 1)), TURNGREEN_CONFIG=cfg, **env)
 
     def first(self):
         return self.llm.streamed()[0]
@@ -50,7 +50,7 @@ class Tuning(Base):
 
     def test_per_model_profile(self):
         cfg = '[models.big]\nurl = "MOCK"\n[models.big.tuning]\nmax_tokens = 777\n[models.small]\nurl = "http://127.0.0.1:9"\n'
-        rc, s, p = self.go(config=cfg, url="", GATEHOUSE_MODEL="big")
+        rc, s, p = self.go(config=cfg, url="", TURNGREEN_MODEL="big")
         self.assertTrue(self.llm.streamed(), p.stdout[-500:] + p.stderr[-800:])
         b = self.first()
         self.assertEqual((b["model"], b["max_tokens"]), ("big", 777))
@@ -66,7 +66,7 @@ class Tuning(Base):
 
 class SandboxProfiles(Base):
     def test_only_strict_is_built_in(self):
-        from gatehouse.config import SANDBOX_PROFILES
+        from turngreen.config import SANDBOX_PROFILES
         self.assertEqual(list(SANDBOX_PROFILES), ["strict"])
 
     def test_profile_knobs(self):
@@ -84,7 +84,7 @@ class SandboxProfiles(Base):
 
 class Adapters(unittest.TestCase):
     def test_stats_are_opt_in(self):
-        import gatehouse.adapters as ad
+        import turngreen.adapters as ad
         self.assertEqual(ad.gpu_stats(""), {}); self.assertEqual(ad.gpu_stats("nope"), {})
         self.assertEqual(ad.engine_stats({"kind": ""}), {})
         self.assertIn("nvidia_smi", ad.GPU_ADAPTERS); self.assertIn("sglang_docker_logs", ad.ENGINE_ADAPTERS)

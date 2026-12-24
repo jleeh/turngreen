@@ -11,24 +11,24 @@ Contract:
 import os, pathlib, tempfile, unittest
 from unittest import mock
 
-import gatehouse.sandbox as sb
-from gatehouse.config import SANDBOX_STRICT
+import turngreen.sandbox as sb
+from turngreen.config import SANDBOX_STRICT
 
 
 class Cfg:
     def __init__(self, home, **over):
-        self.home = str(home / ".gatehouse"); self.queue_dir = self.home + "/queue"
-        self.writable_globs = []; self.job_env_allow = ["GATEHOUSE_URL"]
+        self.home = str(home / ".turngreen"); self.queue_dir = self.home + "/queue"
+        self.writable_globs = []; self.job_env_allow = ["TURNGREEN_URL"]
         self.sandbox = {"backend": "auto", "default": "strict", "home_ro": [".asdf"], "env": ["PATH"], "repos": {},
                         "profiles": {"strict": dict(SANDBOX_STRICT), **over}}
 
 
 class SeatbeltProfile(unittest.TestCase):
     def setUp(self):
-        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-sb-"))
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-sb-"))
         self.home = self.tmp / "home"; self.home.mkdir()
         self.cfg = Cfg(self.home)
-        self.repo, self.wt, self.t = self.tmp / "repo", self.home / ".gatehouse/wt/j", self.home / ".gatehouse/tmp/j"
+        self.repo, self.wt, self.t = self.tmp / "repo", self.home / ".turngreen/wt/j", self.home / ".turngreen/tmp/j"
 
     def text(self, P=None):
         return sb.seatbelt_profile(self.cfg, self.repo, self.wt, P or dict(SANDBOX_STRICT), str(self.t), str(self.home))
@@ -70,7 +70,7 @@ class SeatbeltProfile(unittest.TestCase):
         self.assertIn(f'(subpath "{self.wt}")', lines[write]); self.assertIn(f'(subpath "{self.t}")', lines[write])
         meta = next(i for i, l in enumerate(lines) if l.startswith("(allow file-read-metadata"))
         self.assertTrue(deny < meta < allow_read, "parent lookups are opened after the deny, before the paths")
-        for d in (self.home, self.home / ".gatehouse", self.home / ".gatehouse/wt"):
+        for d in (self.home, self.home / ".turngreen", self.home / ".turngreen/wt"):
             self.assertIn(f'(literal "{d}")', lines[meta])
         self.assertNotIn("(subpath", lines[meta], "only the parent folders themselves, not what is in them")
         self.assertNotIn(str(self.repo), lines[write], "the live repo stays read-only")
@@ -113,7 +113,7 @@ class SeatbeltProfile(unittest.TestCase):
         self.assertIn(f'(subpath "{link}")', text); self.assertIn(f'(subpath "{os.path.realpath(self.repo)}")', text)
         self.assertIn('we\\"ird', text)
 
-    def test_gatehouse_home_outside_home_is_hidden(self):
+    def test_turngreen_home_outside_home_is_hidden(self):
         outside = self.tmp / "gh"; outside.mkdir(); self.cfg.home = str(outside); self.cfg.queue_dir = str(outside / "queue")
         deny = next(l for l in self.text().splitlines() if l.startswith("(deny file-read*"))
         self.assertIn(f'(subpath "{os.path.realpath(outside)}")', deny)

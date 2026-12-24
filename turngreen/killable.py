@@ -4,7 +4,7 @@ Children that start new sessions can keep output pipes open after the group exit
 On Linux, look for remaining pipe holders in /proc. Bound the final read on all systems.
 """
 import os, signal, subprocess
-from gatehouse import osutil
+from turngreen import osutil
 
 DRAIN_S = 10   # how long the read after a kill may take before the pipes are abandoned
 

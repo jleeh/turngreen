@@ -66,7 +66,7 @@ class Scroll(Page):
 
 class Inspect(unittest.TestCase):
     def test_model_from_inspect(self):
-        from gatehouse.adapters import model_from_inspect
+        from turngreen.adapters import model_from_inspect
         mounted = {"Args": ["--model-path", "/model", "--served-model-name", "alias"],
                    "Mounts": [{"Source": "/srv/models/Some-Model-26B", "Destination": "/model"}]}
         self.assertEqual(model_from_inspect(mounted), "Some-Model-26B")

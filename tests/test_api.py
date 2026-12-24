@@ -1,5 +1,5 @@
-"""Surfaces over gatehouse.jobs: HTTP routes on the watch server (`python -m gatehouse.watch --port N`) and an MCP server on stdio
-(`python -m gatehouse.mcp`, newline-delimited JSON-RPC 2.0). Both are thin: all behavior comes from gatehouse.jobs.
+"""Surfaces over turngreen.jobs: HTTP routes on the watch server (`python -m turngreen.watch --port N`) and an MCP server on stdio
+(`python -m turngreen.mcp`, newline-delimited JSON-RPC 2.0). Both are thin: all behavior comes from turngreen.jobs.
 
 A job's check is a shell command, so a write route can run remote code. Write routes must refuse browser cross-origin requests
 (an Origin header that is not the server's own gets 403, and a body that is not application/json gets 415). They must also refuse clients that are not on loopback (403).
@@ -38,9 +38,9 @@ class Base(unittest.TestCase):
         self.env.cleanup()
 
     def e(self):
-        return self.env.env(self.url, GATEHOUSE_QUEUE=self.q, GATEHOUSE_MAX_RUNS_FILE=self.env.tmp / "no-such-file",
-                            GATEHOUSE_STAGGER_S=0, GATEHOUSE_MIN_FREE_GB=0, GATEHOUSE_MAX_RUNS=4,
-                            GATEHOUSE_BOARD=self.env.tmp / "board.json")
+        return self.env.env(self.url, TURNGREEN_QUEUE=self.q, TURNGREEN_MAX_RUNS_FILE=self.env.tmp / "no-such-file",
+                            TURNGREEN_STAGGER_S=0, TURNGREEN_MIN_FREE_GB=0, TURNGREEN_MAX_RUNS=4,
+                            TURNGREEN_BOARD=self.env.tmp / "board.json")
 
     def job(self, name, **kw):
         return {"name": name, "repo": str(self.env.repo), "owned": "calc.py", "check": f"{PY} check_add.py",
@@ -60,7 +60,7 @@ class Http(Base):
 
     def start(self):
         self.port = free_port()
-        p = subprocess.Popen([PY, "-m", "gatehouse.watch", "--port", str(self.port)], cwd=str(ROOT), env=self.e(),
+        p = subprocess.Popen([PY, "-m", "turngreen.watch", "--port", str(self.port)], cwd=str(ROOT), env=self.e(),
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         self.procs.append(p)
         for _ in range(100):
@@ -75,7 +75,7 @@ class Http(Base):
         h = {"Content-Type": "application/json"} if data is not None and raw is None else {}
         tok = self.env.gh / "api_token"
         if method == "POST" and tok.exists():
-            h["X-Gatehouse-Token"] = tok.read_text().strip()
+            h["X-Turngreen-Token"] = tok.read_text().strip()
         h.update(headers or {})
         r = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=data, method=method, headers=h)
         try:
@@ -145,7 +145,7 @@ class Http(Base):
         self.llm = MockLLM([{"calls": [FIX]}, {"calls": [FINISH]}]); self.url = self.llm.url
         self.start()
         self.assertEqual(self.req("POST", "/v1/jobs", self.job("e1"))[0], 201)
-        r = subprocess.run([PY, "-m", "gatehouse.dispatch", "--once"], cwd=str(ROOT), env=self.e(), capture_output=True, text=True, timeout=60)
+        r = subprocess.run([PY, "-m", "turngreen.dispatch", "--once"], cwd=str(ROOT), env=self.e(), capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         code, out = self.req("GET", "/v1/wait?names=e1&timeout=120")
         self.assertEqual((code, out["state"]), (200, "pass"))
@@ -158,12 +158,12 @@ class Http(Base):
         self.start()
         self.assertEqual(self.req("GET", "/api/tasks")[0], 200)
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/", timeout=10) as f:
-            self.assertIn(b"<title>Gatehouse", f.read())
+            self.assertIn(b"<title>Turngreen", f.read())
 
 
 class Mcp(Base):
     def start(self):
-        self.p = subprocess.Popen([PY, "-m", "gatehouse.mcp"], cwd=str(ROOT), env=self.e(), stdin=subprocess.PIPE,
+        self.p = subprocess.Popen([PY, "-m", "turngreen.mcp"], cwd=str(ROOT), env=self.e(), stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.procs.append(self.p); self.n = 0
 
@@ -202,7 +202,7 @@ class Mcp(Base):
 
     def test_initialize_and_tools(self):
         r = self.handshake()["result"]
-        self.assertEqual(r["serverInfo"]["name"], "gatehouse")
+        self.assertEqual(r["serverInfo"]["name"], "turngreen")
         self.assertIn("tools", r["capabilities"])
         self.assertTrue(r["protocolVersion"])
         tools = self.send("tools/list")["result"]["tools"]

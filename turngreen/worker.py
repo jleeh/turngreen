@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one coding job in a dedicated Git worktree.
 
-Run `gatehouse worker --help` for options. The dispatcher normally starts the worker.
+Run `turngreen worker --help` for options. The dispatcher normally starts the worker.
 A job begins with a failing check and can specify additional guards and required
 exports. A successful job leaves a review branch. Failed jobs preserve usable edits
 as work in progress when Git can commit them.
@@ -10,13 +10,13 @@ Exit codes are 0 for pass, 1 for failure, 2 for setup error and 3 for a check
 that already passes. See docs/ARCHITECTURE.md for the check and sandbox rules.
 """
 import argparse, fcntl, json, os, posixpath, re, stat, subprocess, sys, tempfile, time, pathlib, urllib.request, urllib.error
-from gatehouse.config import load as _load_config
-import gatehouse.config as config
-import gatehouse.cleanup as cleanup
-from gatehouse.killable import run as krun, kill_all as _kill_children
-from gatehouse.jobs import NAME_RE, repo_path, valid_exports
-from gatehouse.gitsafe import NO_NESTED, SAFE as GIT_SAFE, populated_gitlinks
-from gatehouse.workfiles import WorkFiles, parent, relative
+from turngreen.config import load as _load_config
+import turngreen.config as config
+import turngreen.cleanup as cleanup
+from turngreen.killable import run as krun, kill_all as _kill_children
+from turngreen.jobs import NAME_RE, repo_path, valid_exports
+from turngreen.gitsafe import NO_NESTED, SAFE as GIT_SAFE, populated_gitlinks
+from turngreen.workfiles import WorkFiles, parent, relative
 import signal as _signal
 
 
@@ -28,8 +28,8 @@ def _on_term(signum, frame):
 
 
 _signal.signal(_signal.SIGTERM, _on_term)
-from gatehouse.shellguard import broad_scan
-import gatehouse.sandbox as _sandbox
+from turngreen.shellguard import broad_scan
+import turngreen.sandbox as _sandbox
 import shlex as _shlex
 
 CFG = _load_config()
@@ -69,7 +69,7 @@ if a.require_exports and not valid_exports(a.require_exports):
     ap.error("require-exports must list repository-relative paths and export names")
 if not all(repo_path(entry) for entry in a.link.split(",") if entry):
     ap.error("link must list repository-relative paths outside .git")
-if a.known_fail and "GATEHOUSE_JOB_ENV" in os.environ:
+if a.known_fail and "TURNGREEN_JOB_ENV" in os.environ:
     # Dispatched paths come from the job. Direct CLI users may supply a separate lead-owned log.
     try:
         failure_notes = WorkFiles(REPO, REPO).read(REPO / a.known_fail).decode(errors="replace")
@@ -118,11 +118,11 @@ URL = CFG.url
 _base = URL.rstrip("/")
 CHAT_URL = (_base if _base.endswith("/v1") else _base + "/v1") + "/chat/completions"   # url can have /v1 or not
 MODEL_KEY = os.environ.get(CFG.api_key_env, "")
-JOB_ENV = set(filter(None, os.environ.get("GATEHOUSE_JOB_ENV", "").split(",")))   # keys that the job spec set (the dispatcher says)
-if CFG.api_key_env and "GATEHOUSE_URL" in JOB_ENV:
+JOB_ENV = set(filter(None, os.environ.get("TURNGREEN_JOB_ENV", "").split(",")))   # keys that the job spec set (the dispatcher says)
+if CFG.api_key_env and "TURNGREEN_URL" in JOB_ENV:
     # the job chose the server: the key of the configured server must not go to it
-    print(json.dumps({"status": "setup_error", "why": "the job set GATEHOUSE_URL, and an API key is configured: the key is only sent "
-                      "to the url in the config file. Use a [models.NAME] profile (GATEHOUSE_MODEL) instead"})); sys.exit(2)
+    print(json.dumps({"status": "setup_error", "why": "the job set TURNGREEN_URL, and an API key is configured: the key is only sent "
+                      "to the url in the config file. Use a [models.NAME] profile (TURNGREEN_MODEL) instead"})); sys.exit(2)
 if CFG.api_key_env and not MODEL_KEY:
     print(json.dumps({"status": "setup_error", "why": f"api_key_env {CFG.api_key_env} is not set"})); sys.exit(2)
 TUNE = CFG.tuning
@@ -138,7 +138,7 @@ def sampling(effort, max_tokens, temperature=None):
         b.update(reasoning_effort=effort, chat_template_kwargs={"reasoning_effort": effort})
     return b
 if not URL:
-    print(json.dumps({"status": "setup_error", "why": "no model server: set url in the config file or GATEHOUSE_URL"})); sys.exit(2)
+    print(json.dumps({"status": "setup_error", "why": "no model server: set url in the config file or TURNGREEN_URL"})); sys.exit(2)
 QUIET = pathlib.Path(CFG.quiet_file)
 HOME = config.ensure_home(CFG.home); (HOME / "wt").mkdir(parents=True, exist_ok=True); (HOME / "logs").mkdir(exist_ok=True)
 wt = HOME / "wt" / a.name
@@ -189,7 +189,7 @@ SANDBOX_NAME, SANDBOX = _sandbox.profile(CFG, REPO)
 
 
 def sandboxed(cmd):
-    """See gatehouse/sandbox.py. Every command that the model can influence (run_shell, probes, the check, guards) runs through this."""
+    """See turngreen/sandbox.py. Every command that the model can influence (run_shell, probes, the check, guards) runs through this."""
     return _sandbox.build(cmd, CFG, REPO, wt)
 
 
@@ -489,7 +489,7 @@ if a.guard:  # record the do-not-break baseline on the untouched base, or on --g
     st["guard_base"] = {c: [rc, sorted(n)] for c, (rc, n) in GUARD_BASE.items()}
 if a.known_fail:
     ok0 = False
-    out0 = failure_notes if "GATEHOUSE_JOB_ENV" in os.environ else pathlib.Path(a.known_fail).read_text()
+    out0 = failure_notes if "TURNGREEN_JOB_ENV" in os.environ else pathlib.Path(a.known_fail).read_text()
     ev("status", text="initial check skipped: the lead recorded its failure (" + os.path.basename(a.known_fail) + ")")
 else:
     ev("status", text="running the check once before starting (it must fail first)")
@@ -770,8 +770,8 @@ import html as _html, ipaddress as _ip, socket as _sock, urllib.parse as _up, ur
 _WEB_UA = f"{CFG.agent}-research/1.0"
 
 
-import gatehouse.netsafe as _netsafe
-_public_url = _netsafe.public_url          # pinned, public-only connections: see gatehouse/netsafe.py
+import turngreen.netsafe as _netsafe
+_public_url = _netsafe.public_url          # pinned, public-only connections: see turngreen/netsafe.py
 _WEB_OPENER = _netsafe.OPENER
 
 

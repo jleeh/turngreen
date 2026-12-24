@@ -5,7 +5,7 @@ Fixture project (all Python, so Node is not needed):
     check_add.py   the task check: prints "FAIL add" and exits 1 until add is fixed
     guard_mul.py   a do-not-break guard: prints "FAIL mul" if mul breaks
     guard_pre.py   a guard that ALWAYS fails ("FAIL pre", exit 1) and adds "FAIL mul" if mul breaks: only the names show the difference
-The worker under test is GATEHOUSE_WORKER_CMD (shell words). The default is "<python> -m gatehouse.worker", run from the repo root.
+The worker under test is TURNGREEN_WORKER_CMD (shell words). The default is "<python> -m turngreen.worker", run from the repo root.
 """
 import json, os, pathlib, shlex, shutil, subprocess, sys, tempfile
 
@@ -27,9 +27,9 @@ def git(cwd, *args):
 
 class Env:
     def __init__(self, calc=CALC_BROKEN):
-        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gatehouse-test-"))
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="turngreen-test-"))
         self.home = self.tmp / "home"; self.home.mkdir()
-        self.gh = self.home / ".gatehouse"
+        self.gh = self.home / ".turngreen"
         self.repo = self.tmp / "repo"; self.repo.mkdir()
         (self.repo / "calc.py").write_text(calc)
         (self.repo / "check_add.py").write_text(CHECK_ADD)
@@ -38,15 +38,15 @@ class Env:
         git(self.repo, "init", "-q", "-b", "master"); git(self.repo, "add", "-A"); git(self.repo, "commit", "-qm", "init")
 
     def env(self, url, **extra):
-        e = dict(os.environ, HOME=str(self.home), GATEHOUSE_URL=url, GATEHOUSE_HOME=str(self.gh),
+        e = dict(os.environ, HOME=str(self.home), TURNGREEN_URL=url, TURNGREEN_HOME=str(self.gh),
                  PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1")
         e.setdefault("ASDF_DATA_DIR", os.path.expanduser("~/.asdf"))
         e.update({k: str(v) for k, v in extra.items()})
         return e
 
     def worker_cmd(self):
-        cmd = os.environ.get("GATEHOUSE_WORKER_CMD")
-        return shlex.split(cmd) if cmd else [PY, "-m", "gatehouse.worker"]
+        cmd = os.environ.get("TURNGREEN_WORKER_CMD")
+        return shlex.split(cmd) if cmd else [PY, "-m", "turngreen.worker"]
 
     def run(self, url, name, args=(), timeout=180, **env):
         argv = self.worker_cmd() + ["--repo", str(self.repo), "--name", name, "--owned", "calc.py",

@@ -1,4 +1,4 @@
-# Gatehouse security review
+# Turngreen security review
 
 Reviewed in December 2026, before the first public release. The review checked the [security model](ARCHITECTURE.md#security-model) against the worker, sandbox profiles, job dispatch and cancellation, HTTP API and watch page. Tests used temporary repositories, local model fixtures and a headless browser.
 

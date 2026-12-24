@@ -1,10 +1,10 @@
-"""gatehouse.jobs: the lead's API over the file queue. There is no database. The queue dir, queue/launched/, live/<name>.jsonl and
-logs/<name>.result.json already hold the state of every job. So the API and hand-written queue specs share one scheduler (gatehouse.dispatch).
+"""turngreen.jobs: the lead's API over the file queue. There is no database. The queue dir, queue/launched/, live/<name>.jsonl and
+logs/<name>.result.json already hold the state of every job. So the API and hand-written queue specs share one scheduler (turngreen.dispatch).
 
 CLI (every command prints ONE JSON object on stdout. Exit 0 means ok, 1 means the wait timed out, 2 means a usage or state error with {"error": ...}):
-    python -m gatehouse.jobs delegate --name N --repo DIR --owned a,b --check CMD (--brief TEXT | --brief-file F)
+    python -m turngreen.jobs delegate --name N --repo DIR --owned a,b --check CMD (--brief TEXT | --brief-file F)
                                       [--guard CMD]... [--requires PATH]... [--env K=V]... [-- extra worker args]
-    python -m gatehouse.jobs status N | list | wait N... [--timeout S] | diff N | hint N TEXT | cancel N | retry N --feedback TEXT
+    python -m turngreen.jobs status N | list | wait N... [--timeout S] | diff N | hint N TEXT | cancel N | retry N --feedback TEXT
 """
 import json, os, pathlib, signal, subprocess, time, unittest
 from tests.harness.fixture import Env, ROOT, PY, git
@@ -16,7 +16,7 @@ FINISH = {"name": "finish", "args": {}}
 
 FAKE_WORKER = '''import json, os, sys, time, pathlib
 a = sys.argv; name = a[a.index("--name") + 1]
-live = pathlib.Path(os.environ["GATEHOUSE_HOME"]) / "live"; live.mkdir(parents=True, exist_ok=True)
+live = pathlib.Path(os.environ["TURNGREEN_HOME"]) / "live"; live.mkdir(parents=True, exist_ok=True)
 (live / f"{name}.jsonl").write_text(json.dumps({"t": time.time(), "type": "start", "name": name, "pid": os.getpid()}) + "\\n")
 time.sleep(60)
 '''
@@ -43,11 +43,11 @@ class Jobs(unittest.TestCase):
         self.env.cleanup()
 
     def e(self, **extra):
-        return self.env.env(self.url, GATEHOUSE_QUEUE=self.q, GATEHOUSE_MAX_RUNS_FILE=self.env.tmp / "no-such-file",
-                            GATEHOUSE_STAGGER_S=0, GATEHOUSE_MIN_FREE_GB=0, GATEHOUSE_MAX_RUNS=4, **extra)
+        return self.env.env(self.url, TURNGREEN_QUEUE=self.q, TURNGREEN_MAX_RUNS_FILE=self.env.tmp / "no-such-file",
+                            TURNGREEN_STAGGER_S=0, TURNGREEN_MIN_FREE_GB=0, TURNGREEN_MAX_RUNS=4, **extra)
 
     def jobs(self, *args, timeout=150, **extra):
-        p = subprocess.run([PY, "-m", "gatehouse.jobs", *map(str, args)], cwd=str(ROOT), env=self.e(**extra),
+        p = subprocess.run([PY, "-m", "turngreen.jobs", *map(str, args)], cwd=str(ROOT), env=self.e(**extra),
                            capture_output=True, text=True, timeout=timeout)
         lines = p.stdout.strip().splitlines()
         try:
@@ -61,14 +61,14 @@ class Jobs(unittest.TestCase):
                          "--check", f"{PY} check_add.py", "--brief", brief, *extra)
 
     def dispatch(self, **extra):
-        r = subprocess.run([PY, "-m", "gatehouse.dispatch", "--once"], cwd=str(ROOT), env=self.e(**extra),
+        r = subprocess.run([PY, "-m", "turngreen.dispatch", "--once"], cwd=str(ROOT), env=self.e(**extra),
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr[-1500:])
         return r
 
     def fake(self):
         f = self.env.tmp / "fake_worker.py"; f.write_text(FAKE_WORKER)
-        return {"GATEHOUSE_WORKER_CMD": f"{PY} {f}"}
+        return {"TURNGREEN_WORKER_CMD": f"{PY} {f}"}
 
     def model(self, script):
         self.llm = MockLLM(script); self.url = self.llm.url
@@ -76,7 +76,7 @@ class Jobs(unittest.TestCase):
     # ---- delegate ----
     def test_delegate_writes_a_dispatcher_spec(self):
         rc, out, p = self.delegate("j1", "--guard", f"{PY} guard_mul.py", "--requires", self.env.tmp / "dep",
-                                   "--env", "GATEHOUSE_MODEL=1", "--", "--max-turns", "5")
+                                   "--env", "TURNGREEN_MODEL=1", "--", "--max-turns", "5")
         self.assertEqual(rc, 0, p.stderr[-1500:])
         self.assertEqual(out["name"], "j1")
         self.assertEqual(out["state"], "waiting", "a missing --requires path holds the job")
@@ -84,7 +84,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual(spec["name"], "j1")
         self.assertEqual(spec["repo"], str(self.env.repo))
         self.assertEqual(spec["requires"], [str(self.env.tmp / "dep")])
-        self.assertEqual(spec["env"], {"GATEHOUSE_MODEL": "1"})
+        self.assertEqual(spec["env"], {"TURNGREEN_MODEL": "1"})
         a = spec["args"]
         self.assertEqual(a[a.index("--owned") + 1], "calc.py")
         self.assertEqual(a[a.index("--check") + 1], f"{PY} check_add.py")
@@ -115,7 +115,7 @@ class Jobs(unittest.TestCase):
 
     def test_startup_failure_without_a_live_log_is_terminal(self):
         self.delegate("early")
-        self.dispatch(GATEHOUSE_WORKER_CMD=f"{PY} -c 'raise SystemExit(2)'")
+        self.dispatch(TURNGREEN_WORKER_CMD=f"{PY} -c 'raise SystemExit(2)'")
         deadline = time.monotonic() + 3
         while time.monotonic() < deadline:
             state = self.jobs("status", "early")[1]["state"]
@@ -125,7 +125,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual(state, "lost")
 
     def test_delegate_accepts_dependency_paths_and_rejects_invalid_owned_and_env(self):
-        from gatehouse import config, jobs
+        from turngreen import config, jobs
         cfg = config.Config(home=self.env.gh, queue_dir=self.q, branch_prefix="test/", job_env_allow=["X"])
 
         def queue(**opts):
@@ -156,7 +156,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual((out["name"], out["state"]), ("e1", "pass"))
         rc, st, _ = self.jobs("status", "e1")
         self.assertEqual(st["state"], "pass")
-        self.assertEqual(st["branch"], "gatehouse/e1")
+        self.assertEqual(st["branch"], "turngreen/e1")
         self.assertEqual(st["summary"]["status"], "pass", "status carries the worker's end summary")
         self.assertEqual(st["summary"]["cleanup"], "removed")
         self.assertFalse(self.env.worktree("e1").exists())
@@ -164,7 +164,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("+    return a + b", d["diff"])
         self.assertIn("-    return a - b", d["diff"])
-        git(self.env.repo, "branch", "-f", "gatehouse/e1", "master")
+        git(self.env.repo, "branch", "-f", "turngreen/e1", "master")
         self.assertEqual(self.jobs("diff", "e1")[1]["diff"], d["diff"])
 
     def test_failed_run_diff_and_retry_after_cleanup(self):
@@ -285,7 +285,7 @@ class Jobs(unittest.TestCase):
         probe = self.env.tmp / "early.py"
         probe.write_text("import time\ntime.sleep(1)\n" + FAKE_WORKER)
         self.delegate("early")
-        self.dispatch(GATEHOUSE_WORKER_CMD=f"{PY} {probe}")
+        self.dispatch(TURNGREEN_WORKER_CMD=f"{PY} {probe}")
         self.assertEqual(self.jobs("cancel", "early")[1]["state"], "cancelled")
         time.sleep(1.2)
         self.assertFalse((self.env.gh / "live/early.jsonl").exists(), "the worker ran after cancellation")

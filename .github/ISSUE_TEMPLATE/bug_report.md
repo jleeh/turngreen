@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Help reproduce a problem with Gatehouse
+about: Help reproduce a problem with Turngreen
 ---
 
 <!-- Report security problems privately as described in SECURITY.md.
@@ -17,7 +17,7 @@ Give the smallest example you can share, including the check and relevant settin
 
 ## Environment
 
-- Gatehouse version or commit
+- Turngreen version or commit
 - OS, Python and Git versions
 - Sandbox backend and profile
 - Interface used (CLI, MCP, HTTP or dashboard)
