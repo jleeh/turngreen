@@ -20,7 +20,7 @@ The tests need these tools:
 
 `python3 scripts/demo.py` starts the watch page on made-up jobs, with no model. `python3 scripts/demo.py --screenshots docs/assets` writes the screenshots in the README again. It needs the same Chromium as the page tests.
 
-The logo is `docs/assets/logo.svg`. Its color is the running color of the watch page (`#c2922c`).
+The logo is `docs/assets/logo.svg`, and the watch page repeats it inline in its header and icon. See the [brand notes](docs/BRAND.md) before you change either.
 
 ## Rules that the tests enforce
 

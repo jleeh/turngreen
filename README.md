@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
-    <img alt="Turngreen" src="docs/assets/banner-light.png" width="600">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+    <img alt="Turngreen" src="docs/assets/banner-light.svg" width="420">
   </picture>
 </p>
 
@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-767a75"></a>
 </p>
 
-**Turngreen runs coding jobs in separate Git worktrees.** Give a worker model a task, the files it can edit, and a command that checks the result. Turngreen runs the checks and saves the changes on a branch for you to review. You decide what to merge.
+**Hand off a failing check. Get back a branch that passes.** Give a local or low-cost model a task, the files it can edit, and a command that fails today. It works in its own Git worktree, and its commands run in a sandbox. Turngreen accepts the job only after it runs the check again itself and the check passes. You review the diff and decide what to merge.
 
 Use the CLI, an MCP client, or the HTTP API. The watch page shows each worker’s edits and test results as they happen.
 

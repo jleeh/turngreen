@@ -1,5 +1,5 @@
 include CONTRIBUTING.md SECURITY.md
-include docs/ARCHITECTURE.md docs/CONFIG.md docs/SECURITY_REVIEW.md
-include docs/assets/banner-*.png docs/assets/watch-*.png docs/assets/logo.svg
+include docs/ARCHITECTURE.md docs/BRAND.md docs/CONFIG.md docs/SECURITY_REVIEW.md
+include docs/assets/*.svg docs/assets/watch-*.png
 include examples/config.toml scripts/demo.py
 include tests/__init__.py tests/parallel.py tests/test_*.py tests/harness/*.py
