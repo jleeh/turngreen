@@ -22,7 +22,7 @@ The brand has no accent color. On the watch page, color only shows state: blue f
 ## Rules
 
 - Write the name as Turngreen in text and `turngreen` in commands.
-- Tagline: “Hand off a failing check. Get back a branch that passes.”
+- Tagline: “Delegate coding work to local models.”
 - Set the logo in one solid color. Do not color single letters.
 - Do not put the symbol directly before the wordmark. The pair reads as “un turngreen”.
 - Do not join the u and the n in the symbol, or rotate or outline the logo.
