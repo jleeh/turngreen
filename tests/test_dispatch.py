@@ -83,9 +83,12 @@ class Dispatch(unittest.TestCase):
             launch.assert_not_called()
 
     def test_initializing_worker_occupies_a_slot(self):
-        from turngreen import config, dispatch
+        from turngreen import config, dispatch, osutil
         worker = subprocess.Popen([PY, "-c", "import time; time.sleep(30)", "--name", "early"])
         try:
+            deadline = time.time() + 5   # Linux can show an empty command line for a moment after the start
+            while "early" not in osutil.cmdline(worker.pid) and time.time() < deadline:
+                time.sleep(0.01)
             (self.gh / "logs/early.worker.json").write_text(json.dumps({"pid": worker.pid}))
             self.assertEqual(dispatch.running_count(config.Config(home=self.gh)), 1)
         finally:
